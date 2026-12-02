@@ -37,16 +37,19 @@ html[data-theme^='frame'] {
        --muted:  #f5f5f5          → 悬停底色
        --sidebar: #fafafa         → 侧栏底色
      圆角比例是「一个基础值 × 系数」，不是一堆独立的数 —— 这套关系照搬了。 */
-  --fr-page:   #f4f4f5;   /* 框外那圈底 */
-  --fr-app:    #ffffff;   /* 框内 */
-  --fr-side:   #fafafa;   /* 侧栏 */
-  --fr-hover:  #f5f5f5;
-  --fr-active: #f0f0f1;
-  --fr-line:   #e5e5e5;
-  --fr-line-2: #d4d4d4;
+  /* 2026-12-02：参考站的纯白主区太刺眼，整体压成柔灰。
+     层级差仍保持 6~8：page 236 < app 247 > side 241 > hover 234 > active 227，
+     靠细线而不是靠明暗落差分层这一条没变。 */
+  --fr-page:   #ececed;   /* 框外那圈底 */
+  --fr-app:    #f7f7f8;   /* 框内 */
+  --fr-side:   #f1f1f2;   /* 侧栏 */
+  --fr-hover:  #eaeaec;
+  --fr-active: #e3e3e5;
+  --fr-line:   #dedee0;
+  --fr-line-2: #c8c8cc;
   --fr-ink:    #0a0a0a;
   --fr-ink-2:  #525252;
-  --fr-ink-3:  #a1a1aa;
+  --fr-ink-3:  #95959d;
   --fr-ring:   rgba(10, 10, 10, .08);
   /* 危险色（侧栏删除）。亮色用暗红实底；暗色那一版见下面的暗色块 ——
      同一个红在深底上会掉到几乎看不见，必须换一支。 */
@@ -73,20 +76,20 @@ html[data-theme^='frame'] {
      Atlas 的规则（body.hp .link 之类）在 frame 下仍然匹配，若这些变量
      没定义，它们会读到空值 —— 表现为某个角落突然没有背景或边框。
      这里整体接管，漏覆盖的地方也只是「颜色按 frame 的来」，不会崩。 */
-  --at-paper:    #f4f4f5;
-  --at-paper-hi: #ffffff;
-  --at-card:     #ffffff;
-  --at-sunken:   #f4f4f5;
+  --at-paper:    #ececed;
+  --at-paper-hi: #f7f7f8;
+  --at-card:     #f7f7f8;
+  --at-sunken:   #ececed;
   --at-ink:      #18181b;
   --at-ink-2:    #52525b;
-  --at-ink-3:    #a1a1aa;
-  --at-rule:     #e6e6e9;
-  --at-rule-2:   #d6d6da;
+  --at-ink-3:    #95959d;
+  --at-rule:     #dedee0;
+  --at-rule-2:   #c8c8cc;
   --at-accent:   #18181b;
   --at-accent-2: #000000;
   --at-accent-s: rgba(24, 24, 27, .06);
-  --at-scrim:    rgba(244, 244, 245, .7);
-  --at-nav-bg:   #fafafa;
+  --at-scrim:    rgba(236, 236, 237, .7);
+  --at-nav-bg:   #f1f1f2;
 
   --at-sh-xs: 0 1px 2px rgba(24, 24, 27, .04);
   --at-sh-sm: 0 1px 2px rgba(24, 24, 27, .04);
@@ -98,7 +101,7 @@ html[data-theme^='frame'] {
   --at-ico-fg-s: 0%;  --at-ico-fg-l: 45%;
   --at-ico-ln-s: 0%;  --at-ico-ln-l: 90%;
   --at-ico-inset: none;
-  --at-img-bg: #ffffff;
+  --at-img-bg: #f7f7f8;
 
   --at-font: var(--fr-font);
   --at-font-d: var(--fr-font);
@@ -341,6 +344,10 @@ html[data-theme^='frame'] body.hp .gnav--side {
 }
 
 html[data-theme^='frame'] body.hp .gnav-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
   margin: 4px 0 6px;
   padding: 0 8px;
 }
@@ -353,14 +360,32 @@ html[data-theme^='frame'] body.hp .gnav-title {
   color: var(--fr-ink-3);
 }
 html[data-theme^='frame'] body.hp .gnav-fold {
+  /* Frame 只加载自己这一份皮肤 CSS，Atlas 里给 .gnav-fold 做的 button
+     复位（border/background/padding/display）在这里并不存在 —— 实测
+     不补就是一枚 2px outset 的灰底方块，而且 .gnav-head 不是 flex 时
+     它会掉到「分组」下面一行。这里补齐，视觉仍是淡灰无底的双箭头。 */
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
   width: 24px;
   height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   border-radius: var(--fr-r-sm);
   color: var(--fr-ink-3);
+  cursor: pointer;
+  transition: background .16s, color .16s;
 }
 html[data-theme^='frame'] body.hp .gnav-fold:hover {
   background: var(--fr-active);
   color: var(--fr-ink);
+}
+html[data-theme^='frame'] body.hp .gnav-fold svg {
+  transition: transform .2s cubic-bezier(.2, .8, .3, 1);
+}
+html[data-theme^='frame'][data-nav='mini'] body.hp .gnav-fold svg {
+  transform: rotate(180deg);
 }
 
 html[data-theme^='frame'] body.hp .gnav--side .gnav-track { gap: 1px; }
@@ -568,6 +593,34 @@ html[data-theme^='frame'][data-layout='grid'] body.hp .link-icon {
   width: 52px;
   height: 52px;
   border-radius: 12px;
+}
+
+/* 卡片形态（默认布局）：home.css 的 [data-layout='card'] 把链接做成
+   「图标在上、文字在下」的竖卡、min-height 122；Atlas 在它后面覆盖成
+   横向 84px，Frame 之前漏了这一层 —— 实测同一账号同一屏，Atlas 84px、
+   Frame 141~161px。这里补齐覆盖，标题与描述都收成单行省略（Atlas 同款），
+   否则横向排下来描述折行仍会把卡片撑高。 */
+html[data-theme^='frame'][data-layout='card'] body.hp .link {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 13px;
+  min-height: 84px;
+  padding: 14px 16px;
+}
+html[data-theme^='frame'][data-layout='card'] body.hp .link-body {
+  width: auto;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+html[data-theme^='frame'][data-layout='card'] body.hp .link-title,
+html[data-theme^='frame'][data-layout='card'] body.hp .link-sub {
+  display: block;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ==========================================================================

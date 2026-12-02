@@ -711,6 +711,18 @@ html[data-theme='celadon'] .tbm-panel {
 .tbo-check { flex: 0 0 auto; color: var(--acc); opacity: 0; }
 .tbm-opt[aria-selected='true'] .tbo-check { opacity: 1; }
 
+/* 「跟随系统」是与皮肤正交的勾选项，不是第五套皮肤。分隔线把它和上面
+   四套分开；勾选态只亮图标和右侧勾，不套 aria-selected 的实底高亮 ——
+   否则一眼看上去会以为列表里同时选中了两套皮肤。 */
+.tbm-sep { height: 1px; margin: 6px 4px; background: var(--line); }
+.tbm-follow[aria-checked='true'] { color: var(--text); }
+.tbm-follow[aria-checked='true'] .tbo-check { opacity: 1; }
+.tbm-follow[aria-checked='true'] .tbo-ico {
+  border-color: transparent;
+  background: var(--acc);
+  color: var(--acc-ink);
+}
+
 /* 「站点默认引擎」那行小字。
    用强调色 + 略小的字号，和上面 .tbo-hint 的描述文字区分开 ——
    它表达的是「设置里的状态」，不是「这个是什么」。 */

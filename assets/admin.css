@@ -251,6 +251,14 @@
 }
 .adm-row-hits {
   flex: 0 0 auto;
+  /* 固定列宽 + 居中：点击数从 1 位涨到 2 位时徽章会变宽，右缘被固定的
+     按钮区顶住，左缘就把滑块那一列带得参差不齐。定宽后右侧几列像表格一样齐。
+     38px 容纳 3 位数（每多一位约 +6px），常规点击数不会超过 3 位。 */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  text-align: center;
   font-size: 11.5px;
   font-variant-numeric: tabular-nums;
   color: var(--text-3);
@@ -978,8 +986,10 @@
 .link-btn:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; border-radius: 3px; }
 .link-btn:disabled { opacity: .5; cursor: default; }
 
-/* ---------- 列表行上的隐藏开关（22px 紧凑版） ---------- */
-/* 这里的触摸目标靠 .adm-priv 的 padding 撑到 44px，视觉只有 34×19 */
+/* ---------- 列表行上的可见性开关（眼睛图标按钮） ----------
+   从滑块换成眼睛：睁眼=公开、划线闭眼=仅自己可见，语义一眼就懂。
+   外层 .adm-priv 仍是 44×44 热区 + 右 -8px，列宽与上一版完全一致，
+   只换内部视觉；checkbox/checked/data-act 不变，JS 与交互结果原样保留。 */
 .adm-priv {
   display: inline-flex;
   align-items: center;
@@ -991,38 +1001,29 @@
   flex: 0 0 auto;
 }
 .adm-priv input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.adm-priv-track {
-  display: flex;
-  align-items: center;
-  width: 34px;
-  height: 19px;
-  padding: 2px;
-  border-radius: 999px;
-  border: 1px solid var(--line-hi);
-  background: color-mix(in srgb, var(--bg-0) 55%, transparent);
-  color: transparent;
-  transition: background .2s, border-color .2s, color .2s;
+.adm-priv-eye {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--surface-solid);
+  color: var(--text-3);
+  transition: background .18s, color .18s, border-color .18s;
 }
-.adm-priv-track > svg {
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-  background: var(--text-3);
-  color: transparent;
-  padding: 2px;
-  box-sizing: content-box;
-  transition: transform .22s var(--ease-spring), background .2s;
+.adm-priv-eye > svg { grid-area: 1 / 1; }
+.adm-priv:hover .adm-priv-eye { color: var(--text); border-color: var(--line-hi); }
+/* 睁眼/闭眼互斥：默认睁眼，勾选（隐藏）时切到划线闭眼 */
+.adm-priv-eye .eye-off { display: none; }
+.adm-priv input:checked + .adm-priv-eye {
+  color: color-mix(in srgb, var(--acc) 86%, var(--text));
+  border-color: color-mix(in srgb, var(--acc) 42%, var(--line));
+  background: color-mix(in srgb, var(--acc) 10%, var(--surface-solid));
 }
-.adm-priv input:checked + .adm-priv-track {
-  background: color-mix(in srgb, var(--acc) 78%, transparent);
-  border-color: color-mix(in srgb, var(--acc) 78%, transparent);
-}
-.adm-priv input:checked + .adm-priv-track > svg {
-  transform: translateX(15px);
-  background: color-mix(in srgb, var(--acc) 12%, #16100a);
-  color: color-mix(in srgb, var(--acc) 12%, #16100a);
-}
-.adm-priv input:focus-visible + .adm-priv-track { outline: 2px solid var(--acc); outline-offset: 2px; }
+.adm-priv input:checked + .adm-priv-eye .eye-on { display: none; }
+.adm-priv input:checked + .adm-priv-eye .eye-off { display: block; }
+.adm-priv input:focus-visible + .adm-priv-eye { outline: 2px solid var(--acc); outline-offset: 2px; }
 /* 隐藏的链接整行降一点存在感，但不能低到看不清 */
 .adm-row.is-priv { border-style: dashed; border-color: color-mix(in srgb, var(--acc) 30%, var(--line)); }
 .adm-row.is-priv .adm-row-title::after {

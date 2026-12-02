@@ -9,6 +9,7 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
   const THEME_KEY  = 'vnav.theme';
+  const FOLLOW_KEY = 'vnav.theme.follow';
   const LAYOUT_KEY = 'vnav.layout';
   const ENGINE_KEY = 'vnav.engine';
 
@@ -159,63 +160,107 @@
     btn.title = (menuName === 'theme' ? '界面皮肤：' : '展示形态：') + label;
   }
 
-  const syncTheme  = () => syncOptions('data-theme-set', root.dataset.theme, 'theme');
+  const syncTheme = () => {
+    /* 菜单里四套皮肤的选中态看 base（用户手动选的那套），不是看当前
+       生效主题 —— 跟随系统把 atlas 切成 atlas-dark 时，勾的仍是 atlas。 */
+    const base = root.dataset.themeBase || root.dataset.theme;
+    syncOptions('data-theme-set', base, 'theme');
+    const follow = $('#themeFollow');
+    if (follow) follow.setAttribute('aria-checked', root.dataset.themeFollow === '1' ? 'true' : 'false');
+  };
   const syncLayout = () => syncOptions('data-layout-set', root.dataset.layout, 'layout');
 
-  syncTheme();
+  /* 皮肤系只认 atlas / frame：明暗两版共用同一份 CSS，跟随系统时只在
+     这一系里换 data-theme，不重新下载样式。 */
+  const skinFamily = t => t.indexOf('frame') === 0 ? 'frame' : 'atlas';
+  const effectiveTheme = (base, follow) => {
+    if (!follow) return base;
+    const dark = !!window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+    return skinFamily(base) + (dark ? '-dark' : '');
+  };
+  const ensureSkinCss = t => {
+    const wantSkin = skinFamily(t);
+    if (!window.__VNAV_SKIN_CSS || wantSkin === window.__VNAV_SKIN_CSS) {
+      window.__VNAV_SKIN_CSS = wantSkin;
+      return;
+    }
+    const href = (window.__VNAV_SKIN_HREF || {})[wantSkin];
+    if (!href) return;
+    /* 目标系 link 已存在也要 appendChild 挪到末尾，否则切回的那套留在
+       前面会被另一套 CSS 覆盖（实测卡片从 4 列挤成 3 列）。 */
+    let link = document.querySelector('link[data-skin-css="' + wantSkin + '"]');
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href;
+      link.dataset.skinCss = wantSkin;
+      link.onload = function () { window.__VNAV_SKIN_CSS = wantSkin; };
+    }
+    document.head.appendChild(link);
+    window.__VNAV_SKIN_CSS = wantSkin;
+  };
+  /* base 与 follow 分开存：勾选跟随不覆盖手动选的皮肤，切皮肤也不关跟随。
+     persist=false 用于系统明暗变化，只改显示、不动用户偏好。 */
+  const applyTheme = (base, follow, persist) => {
+    root.dataset.themeBase = base;
+    root.dataset.themeFollow = follow ? '1' : '0';
+    root.dataset.theme = effectiveTheme(base, follow);
+    ensureSkinCss(root.dataset.theme);
+    if (persist) {
+      try {
+        localStorage.setItem(THEME_KEY, base);
+        localStorage.setItem(FOLLOW_KEY, follow ? '1' : '0');
+      } catch (err) {}
+      const attrs = '; path=/; max-age=31536000; SameSite=Lax'
+        + (location.protocol === 'https:' ? '; Secure' : '');
+      try {
+        document.cookie = 'vnav_skin=' + encodeURIComponent(base) + attrs;
+        document.cookie = 'vnav_follow=' + (follow ? '1' : '0') + attrs;
+      } catch (err) {}
+    }
+    syncTheme();
+  };
+
+  /* 系统明暗变化时只在跟随开启时生效；取消勾选后不再响应。 */
+  const darkMQ = window.matchMedia?.('(prefers-color-scheme: dark)');
+  if (darkMQ) {
+    const onScheme = () => {
+      if (root.dataset.themeFollow !== '1') return;
+      applyTheme(root.dataset.themeBase || root.dataset.theme, true, false);
+    };
+    if (darkMQ.addEventListener) darkMQ.addEventListener('change', onScheme);
+    else if (darkMQ.addListener) darkMQ.addListener(onScheme);
+  }
+
+  applyTheme(root.dataset.themeBase || root.dataset.theme, root.dataset.themeFollow === '1', false);
   syncLayout();
 
   document.addEventListener('click', e => {
     const tb = e.target.closest('[data-theme-set]');
     if (tb) {
       const t = tb.dataset.themeSet;
-      /* 主页只预载当前那一系皮肤 CSS（atlas / frame）。切到另一系时先补载，
-         加载完成再改 data-theme，避免先套用错误的样式闪一下。
-         后台等非主页没有这套变量，直接切换即可。 */
-      const wantSkin = t.indexOf('frame') === 0 ? 'frame' : 'atlas';
-      if (window.__VNAV_SKIN_CSS && wantSkin !== window.__VNAV_SKIN_CSS) {
-        const href = (window.__VNAV_SKIN_HREF || {})[wantSkin];
-        if (href) {
-          /* 目标系 CSS 已存在也要重新 appendChild 把它挪到 head 末尾。
-             两套皮肤 CSS 都加载后，同名规则「后加载者胜」——若只因为
-             link 已存在就跳过，切回的那套会留在前面被另一套覆盖：
-             实测首屏 frame → atlas → frame，卡片从 4 列挤成 3 列整体右移。
-             appendChild 对已存在的节点是「移动」不是「复制」，不重复下载。 */
-          let link = document.querySelector('link[data-skin-css="' + wantSkin + '"]');
-          if (!link) {
-            link = document.createElement('link');
-            link.rel = 'stylesheet';
-            link.href = href;
-            link.dataset.skinCss = wantSkin;
-            link.onload = function () { window.__VNAV_SKIN_CSS = wantSkin; };
-          }
-          document.head.appendChild(link);
-          window.__VNAV_SKIN_CSS = wantSkin;
-        }
-      }
-      root.dataset.theme = t;
-      try { localStorage.setItem(THEME_KEY, t); } catch (err) {}
-      /* 同步给服务端一份：主页的皮肤 CSS 是按主题按需输出的
-         （atlas / frame 各自独立文件，只下载当前这一套省 13~30KB）。
-         cookie 让下次首屏就能输出正确的 CSS，不留闪烁。
-         1 年、SameSite=Lax、path=/，和会话 cookie 无关。 */
-      try {
-        document.cookie = 'vnav_skin=' + encodeURIComponent(t)
-          + '; path=/; max-age=31536000; SameSite=Lax'
-          + (location.protocol === 'https:' ? '; Secure' : '');
-      } catch (err) {}
-      syncTheme();
+      /* 切皮肤不关掉跟随：base 换成 t，明暗仍由系统决定。
+         补载 CSS / 写 cookie / 同步选中态统一交给 applyTheme。 */
+      applyTheme(t, root.dataset.themeFollow === '1', true);
       closeMenus();
       $('.tb-menu[data-menu="theme"] .tbm-btn')?.focus();
-      /* 皮肤偏好同步到服务端。theme 早就在个人偏好键名单里，
-         但此前只写 localStorage —— 换一台设备就回到默认。
-         游客态没有会话，接口会拒绝，静默失败即可（本地仍然生效）。 */
+      /* 皮肤偏好同步到服务端（游客态接口拒绝，静默失败即可）。 */
       fetch('api.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRF': csrf() },
         body: JSON.stringify({ action: 'set_theme', theme: t }),
         credentials: 'same-origin',
       }).catch(() => {});
+      return;
+    }
+
+    const fb = e.target.closest('#themeFollow');
+    if (fb) {
+      /* 勾选项与皮肤项正交：只切跟随开关，base 保持用户当前选择。
+         不关菜单，方便用户接着挑皮肤。 */
+      applyTheme(root.dataset.themeBase || root.dataset.theme,
+                 root.dataset.themeFollow !== '1', true);
+      fb.focus();
       return;
     }
 

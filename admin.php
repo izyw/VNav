@@ -323,7 +323,7 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
 <link rel="stylesheet" href="assets/app.css?v=48">
 <link rel="stylesheet" href="assets/skin-atlas.css?v=56">
 <link rel="stylesheet" href="assets/skin-frame.css?v=54">
-<link rel="stylesheet" href="assets/admin.css?v=58">
+<link rel="stylesheet" href="assets/admin.css?v=60">
 </head>
 <body class="adm-body">
 
@@ -688,13 +688,14 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
                   </div>
                   <?php /* 隐藏开关直接放在行上：这些链接对外不可见，
                            最容易忘记的就是「哪几条藏了」，所以状态必须常驻可见。 */ ?>
-                  <?php if ($__singleMode): /* 多人模式不显示隐藏开关 */ ?>
-                  <label class="adm-priv" title="隐藏链接（仅登录后可见）">
+                  <?php if ($__singleMode): /* 多人模式不显示可见性开关 */ ?>
+                  <label class="adm-priv" title="切换可见性：公开 / 仅自己可见">
                     <input type="checkbox" data-act="hide" <?= $isHidden ? 'checked' : '' ?>>
-                    <span class="adm-priv-track" aria-hidden="true">
-                      <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4 4L19 7"/></svg>
+                    <span class="adm-priv-eye" aria-hidden="true">
+                      <svg class="eye-on" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                      <svg class="eye-off" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M3 3l18 18"/></svg>
                     </span>
-                    <span class="sr-only">隐藏「<?= h($l['title']) ?>」</span>
+                    <span class="sr-only">切换「<?= h($l['title']) ?>」的可见性（勾选后仅自己可见）</span>
                   </label>
                   <?php endif; ?>
                   <span class="adm-row-hits" title="点击次数"><?= (int)$l['hits'] ?></span>

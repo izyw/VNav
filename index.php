@@ -95,6 +95,11 @@ if (isset($_COOKIE['vnav_skin'])) {
     }
 }
 unset($__skinCookie);
+/* 「跟随系统」是勾选状态，不是皮肤值：它与 $theme 并存，勾选后由前端把
+   atlas / frame 映射到系统明暗对应的版本。cookie 只用来让服务端首屏把
+   勾选框画对（避免 defer 脚本到位前闪一下未勾选），实际状态以 localStorage
+   为准，前端脚本会立即校正。 */
+$themeFollow = isset($_COOKIE['vnav_follow']) && $_COOKIE['vnav_follow'] === '1';
 $accent   = setting('accent', 'amber');
 $accent   = in_array($accent, ['amber', 'coral', 'mint', 'sky', 'violet'], true) ? $accent : 'amber';
 $title    = setting('site_title', 'Vnav');
@@ -209,7 +214,7 @@ $skins   = hp_skins();
 hp_log_visit(false, '/');
 ?>
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="<?= h($theme) ?>" data-accent="<?= h($accent) ?>" data-layout="<?= h($layout) ?>"<?= $useNav ? ' data-gnav="' . h($groupnav) . '"' : '' ?>>
+<html lang="zh-CN" data-theme="<?= h($theme) ?>" data-theme-base="<?= h($theme) ?>" data-theme-follow="<?= $themeFollow ? '1' : '0' ?>" data-accent="<?= h($accent) ?>" data-layout="<?= h($layout) ?>"<?= $useNav ? ' data-gnav="' . h($groupnav) . '"' : '' ?>>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -228,7 +233,7 @@ hp_log_visit(false, '/');
          对 Bricolage 恒为 false —— 这两个字体从没被真正用上。
          @font-face 定义保留（后台等非皮肤页仍可能引用），但只有实际
          用到才会下载，preload 等于每次白下 71KB。 */ ?>
-<link rel="stylesheet" href="assets/app.css?v=56">
+<link rel="stylesheet" href="assets/app.css?v=57">
 <?php /* 主页视觉系统叠在 app.css 之后。app.css 是后台与登录页共用的底座
           （设计令牌 + 按钮 + 表单），不能在上面重写主页样式，否则会连带
           改坏后台。所以主页的推倒重来单独落在 home.css，全部规则挂在
@@ -242,14 +247,14 @@ hp_log_visit(false, '/');
          两套全下等于每次白费一套（gzip 后 13~30KB）。
          切到另一系时，ui.js 会动态补载对应 CSS（见下方 data-skin-css）。 */ ?>
 <?php $__skinCss = str_starts_with($theme, 'frame') ? 'frame' : 'atlas'; ?>
-<link rel="stylesheet" href="assets/skin-<?= $__skinCss ?>.css?v=<?= $__skinCss === 'frame' ? '60' : '64' ?>" data-skin-css="<?= $__skinCss ?>">
+<link rel="stylesheet" href="assets/skin-<?= $__skinCss ?>.css?v=<?= $__skinCss === 'frame' ? '63' : '64' ?>" data-skin-css="<?= $__skinCss ?>">
 <script>
 /* 记录当前已加载的皮肤系，供切换时判断是否要补载另一套。
    放在 body 之前，ui.js 执行时已可用。 */
 window.__VNAV_SKIN_CSS = <?= json_encode($__skinCss) ?>;
 window.__VNAV_SKIN_HREF = {
   atlas: 'assets/skin-atlas.css?v=64',
-  frame: 'assets/skin-frame.css?v=60'
+  frame: 'assets/skin-frame.css?v=63'
 };
 </script>
 <?php /* 登录态要判断 localStorage 里那份「67 条链接、9 个分组」究竟是不是
@@ -323,25 +328,39 @@ if ($__isAdmin) {
     }
 
     var keys = <?= json_encode(hp_skin_keys(), JSON_UNESCAPED_UNICODE) ?>;
-    var t = localStorage.getItem('vnav.theme');
-    if (t && keys.indexOf(t) !== -1) {
-      el.dataset.theme = t;
-      /* 兜底：cookie 被清但 localStorage 还在时，服务端按默认输出了
-         另一系 CSS。这里发现不一致就同步补载（首帧前插入，不等 JS 事件）。 */
-      var wantSkin = t.indexOf('frame') === 0 ? 'frame' : 'atlas';
-      if (window.__VNAV_SKIN_CSS && wantSkin !== window.__VNAV_SKIN_CSS) {
-        var href = (window.__VNAV_SKIN_HREF || {})[wantSkin];
-        if (href) {
-          /* 与 ui.js 一致：目标系 link 已存在也要 appendChild 挪到末尾，
-             否则切回的那套留在前面会被另一套 CSS 覆盖（卡片挤列/右移）。 */
-          var lk = document.querySelector('link[data-skin-css="' + wantSkin + '"]');
-          if (!lk) {
-            lk = document.createElement('link');
-            lk.rel = 'stylesheet'; lk.href = href; lk.dataset.skinCss = wantSkin;
-          }
-          document.head.appendChild(lk);
-          window.__VNAV_SKIN_CSS = wantSkin;
+    /* base 是用户手动选的皮肤（四套之一），follow 是独立勾选状态。
+       老版本把 auto 当第五套皮肤存，遇到旧值直接回落服务端算出的 base。 */
+    var base = localStorage.getItem('vnav.theme');
+    if (!base || keys.indexOf(base) === -1) base = el.dataset.themeBase || el.dataset.theme;
+    el.dataset.themeBase = base;
+
+    var follow = localStorage.getItem('vnav.theme.follow');
+    if (follow === null) follow = el.dataset.themeFollow === '1' ? '1' : '0';
+    var on = follow === '1';
+    el.dataset.themeFollow = on ? '1' : '0';
+
+    /* 实际生效主题：跟随开启时只按「皮肤系 + 系统明暗」映射，忽略手动选的
+       明暗；取消勾选后原样回到 base —— 手动选择一直没被改写。 */
+    var family = base.indexOf('frame') === 0 ? 'frame' : 'atlas';
+    var dark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    el.dataset.theme = on ? family + (dark ? '-dark' : '') : base;
+
+    /* 兜底：cookie 被清但 localStorage 还在时，服务端按默认输出了
+       另一系 CSS。这里发现不一致就同步补载（首帧前插入，不等 JS 事件）。
+       跟随开启时按 family 判断，因为明暗两版共用同一系 CSS。 */
+    var wantSkin = family;
+    if (window.__VNAV_SKIN_CSS && wantSkin !== window.__VNAV_SKIN_CSS) {
+      var href = (window.__VNAV_SKIN_HREF || {})[wantSkin];
+      if (href) {
+        /* 与 ui.js 一致：目标系 link 已存在也要 appendChild 挪到末尾，
+           否则切回的那套留在前面会被另一套 CSS 覆盖（卡片挤列/右移）。 */
+        var lk = document.querySelector('link[data-skin-css="' + wantSkin + '"]');
+        if (!lk) {
+          lk = document.createElement('link');
+          lk.rel = 'stylesheet'; lk.href = href; lk.dataset.skinCss = wantSkin;
         }
+        document.head.appendChild(lk);
+        window.__VNAV_SKIN_CSS = wantSkin;
       }
     }
 
@@ -442,11 +461,12 @@ if ($__isAdmin) {
         <input id="q" name="<?= h($engines[$engine]['param']) ?>" type="search" placeholder="搜索 <?= h($engines[$engine]['label']) ?>" autocomplete="off" enterkeyhint="search">
         <?php /* 提示与按钮是同一个东西：不聚焦时它就是一枚写着 Ctrl+K 的浅色胶囊，
                  光标进到输入框后收成实心方块换成箭头（CSS 用 :focus-within 切）。
-                 图标用箭头而不是放大镜 —— 放大镜在这条框里已经删掉了。 */ ?>
+                 图标是回车键那种「先向下再向左」的折箭头，横向拉足、折角只留小圆角，
+                 放大镜在这条框里已经删掉了。 */ ?>
         <button class="search-go" type="submit" title="搜索（Ctrl+K）">
           <span class="sr-only">搜索</span>
           <span class="go-kbd" aria-hidden="true">Ctrl+K</span>
-          <svg class="go-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h12"/><path d="M12.5 6.5L18 12l-5.5 5.5"/></svg>
+          <svg class="go-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4v7.5a1.5 1.5 0 0 1-1.5 1.5H3"/><path d="M8 8l-5 5 5 5"/></svg>
         </button>
       </form>
       <?php /* 搜索建议下拉。只是个空壳，内容由 ui.js 按需填 ——
@@ -511,6 +531,21 @@ if ($__isAdmin) {
             <svg class="tbo-check" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4L19 7"/></svg>
           </button>
         <?php endforeach; ?>
+        <?php /* 跟随系统不是第五套皮肤，而是四套皮肤共用的一个开关。
+                 放在列表最下方、用分隔线隔开：勾选后上面四项的选中态照常
+                 保留（表示「手动选的是哪套」），明暗由系统接管。 */ ?>
+        <div class="tbm-sep" role="separator"></div>
+        <button class="tbm-opt tbm-follow" type="button" role="checkbox"
+                id="themeFollow" aria-checked="<?= $themeFollow ? 'true' : 'false' ?>">
+          <span class="tbo-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg>
+          </span>
+          <span class="tbo-body">
+            <span class="tbo-name">跟随系统</span>
+            <span class="tbo-hint">明暗随系统自动切换</span>
+          </span>
+          <svg class="tbo-check" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4L19 7"/></svg>
+        </button>
       </div>
     </div>
 
@@ -1266,7 +1301,7 @@ if ($__isAdmin) {
      反过来的话 ui.js 缓存的 .gnav-item 引用会在重建后失效，
      分组高亮和点击滚动全部失灵（实测坑）。三个都 defer，按文档顺序执行。 -->
 <script src="assets/guest.js?v=57" defer></script>
-<script src="assets/ui.js?v=53" defer></script>
+<script src="assets/ui.js?v=54" defer></script>
 <script src="assets/app.js?v=56" defer></script>
 
 </body>

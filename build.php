@@ -124,6 +124,15 @@ foreach ($it as $f) {
     if (in_array($ext, $skipExt, true) && !in_array($rel, $forceInclude, true)) {
         continue;
     }
+    // 任意层级的点目录（.artifacts / .vscode / .idea 等）一律跳过。
+    // 只列 .git/.workbuddy 不够：验证脚本常放 .artifacts，里面的 .php/.js
+    // 不是隐藏文件，会绕过下面的 basename 判断混进交付包（实测中过一次）。
+    // 判路径任一截以 . 开头即算，覆盖深层嵌套。
+    foreach (explode('/', $rel) as $seg) {
+        if (str_starts_with($seg, '.') && $seg !== '.htaccess') {
+            continue 2; // 跳到下一个文件
+        }
+    }
     // 隐藏文件一律跳过，但**所有层级**的 .htaccess 都要留（不只是根目录那份）
     $base = basename($rel);
     if (str_starts_with($base, '.') && $base !== '.htaccess') {

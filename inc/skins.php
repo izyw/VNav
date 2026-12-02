@@ -6,25 +6,30 @@
  * （否则首屏 aria-pressed 会错位闪烁），而前端切换逻辑又需要同一份清单。
  * 两处各写一遍必然漂移，所以只在这里定义。
  *
- * V1.3.2 起只剩 Atlas 一个体系，但它不是一个皮肤，而是同一套设计语言的
- * 三种呈现：
+ * 现在是两套并列的设计语言，各有明暗两版，共四套：
  *   atlas       亮底。白纸黑字、发丝线、编号目录。
  *   atlas-dark  暗底。石墨而非纯黑，网格与发丝线一模一样，只换明暗。
- *   auto        跟随系统，在两者之间自动切。
+ *   frame       工作台，亮底。整个应用装进带边框的窗口，顶栏 / 侧栏 / 主区三块并列。
+ *   frame-dark  工作台，暗底。骨架不变，只换明暗。
+ *
+ * 「跟随系统」不是第五套皮肤，而是菜单底部一个独立勾选项：它与当前选中的
+ * 皮肤并存，勾选后把 atlas / frame 映射到系统明暗对应的那一版。所以这里
+ * 只列四个可选皮肤，不再有 auto —— 把 auto 塞进列表会让「选了皮肤又勾了
+ * 跟随」变成互斥的二选一，用户没法表达「我要工作台，但夜里自动变暗」。
  *
  * 之前那五套（纸白 / 深夜 / 护眼 / 赛博）已退役。原因是它们全都建立在
  * 「同一套结构换颜色」之上 —— 圆角、间距、字号、字体一字不动，
  * 只在底色和阴影上做文章，所以切换时看起来始终是「同一个页面换个色调」。
- * Atlas 换的是结构本身，一套就够覆盖明暗两种使用场景。
+ * Atlas 和 Frame 换的是结构本身，两套就够覆盖明暗两种使用场景。
  *
- * 新增皮肤仍需在本文件加一条 + 在 skin-atlas.css 里补一组变量块，
+ * 新增皮肤仍需在本文件加一条 + 在对应 skin-*.css 里补一组变量块，
  * 其它地方（菜单、api 白名单、首屏脚本、后台单选框）全部自动生效。
  */
 declare(strict_types=1);
 if (!defined('HP_ROOT')) { http_response_code(404); exit; } // 入口守卫：与 .htaccess 的 404 保持一致，直接访问不暴露路径存在
 
 /**
- * @return array<string, array{label:string, hint:string, svg:string, tone:'light'|'dark'|'auto'}>
+ * @return array<string, array{label:string, hint:string, svg:string, tone:'light'|'dark'}>
  */
 function hp_skins(): array
 {
@@ -42,13 +47,6 @@ function hp_skins(): array
             'hint'  => '暗 · 深空石墨，层次不变',
             'tone'  => 'dark',
             'svg'   => '<rect x="3" y="3" width="18" height="18" rx="1.5"/><path d="M3 9h18M9 9v12"/><path d="M3.6 3.6h5.2v5.2H3.6z" fill="currentColor" stroke="none"/>',
-        ],
-        // 跟随系统：在 atlas / atlas-dark 之间自动切。
-        'auto' => [
-            'label' => '跟随系统',
-            'hint'  => '按系统明暗自动切换',
-            'tone'  => 'auto',
-            'svg'   => '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/>',
         ],
         /* 第二套并列的设计语言，不是 Atlas 的换色版：
            整个应用装进一张带边框的圆角框，框内顶栏 / 侧栏 / 主区三块并列。
@@ -112,7 +110,7 @@ function hp_skin_safe(?string $v): string
 
 /**
  * 该皮肤是否属于暗色调（用于 <meta name="color-scheme"> 与后台预览底色）。
- * auto 返回 null —— 它由系统决定。
+ * 未知键兜底 null；四套正式皮肤都返回明确的布尔值。
  */
 function hp_skin_is_dark(string $skin): ?bool
 {
