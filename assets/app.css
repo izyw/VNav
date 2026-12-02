@@ -1707,6 +1707,10 @@ html[data-theme='celadon'] .f-error { color: #a3122f; background: #fde8ec; borde
   .tbm-btn--login { width: 44px; padding: 0; gap: 0; }
   .tbm-btn--login .tbm-login-text { display: none; }
 }
+/* 仅为脚本转发而保留的按钮（如 #passToggle「改密码」）：界面上不显示。
+   放共用层让两套皮肤都生效——原先只写在 atlas 皮肤，切到 frame（工作台）
+   时按钮就漏出来了。 */
+body.hp .hp-hide { display: none !important; }
 
 /* 勾选框：默认不占位（用 absolute 浮在卡片左上角，编辑模式才显示）。
    卡片是横向布局、图标紧贴左边，所以这个角标只能压在卡片边缘上 ——
