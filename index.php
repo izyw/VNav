@@ -235,7 +235,7 @@ hp_log_visit(false, '/');
          对 Bricolage 恒为 false —— 这两个字体从没被真正用上。
          @font-face 定义保留（后台等非皮肤页仍可能引用），但只有实际
          用到才会下载，preload 等于每次白下 71KB。 */ ?>
-<link rel="stylesheet" href="assets/app.css?v=58">
+<link rel="stylesheet" href="assets/app.css?v=59">
 <?php /* 主页视觉系统叠在 app.css 之后。app.css 是后台与登录页共用的底座
           （设计令牌 + 按钮 + 表单），不能在上面重写主页样式，否则会连带
           改坏后台。所以主页的推倒重来单独落在 home.css，全部规则挂在
@@ -947,6 +947,18 @@ if ($__isAdmin) {
     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
     <span>拉取信息</span>
   </button>
+  <?php /* 隐藏只对登录用户有意义：游客的 HTML 里本来就不含隐藏链接，
+           沙盒里的「隐藏」也没有对应语义，所以这两个按钮不输出给游客。 */ ?>
+  <?php if (is_logged_in()): ?>
+  <button type="button" class="bulkbar-btn" data-bulk="hide" title="隐藏选中的链接，游客看不到">
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.9 4.24A9.1 9.1 0 0 1 12 4c7 0 10 8 10 8a18 18 0 0 1-2.16 3.19M6.6 6.6A18 18 0 0 0 2 12s3 8 10 8a9 9 0 0 0 5.4-1.6"/><path d="M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M2 2l20 20"/></svg>
+    <span>隐藏</span>
+  </button>
+  <button type="button" class="bulkbar-btn" data-bulk="show" title="取消隐藏，让游客重新看到">
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>
+    <span>取消隐藏</span>
+  </button>
+  <?php endif; ?>
   <button type="button" class="bulkbar-btn is-danger" data-bulk="delete" title="删除选中的链接">
     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
     <span>删除</span>
@@ -970,6 +982,12 @@ if ($__isAdmin) {
   </div>
 
   <form class="paste-form" id="pasteForm" novalidate>
+    <div class="paste-tabs" role="tablist" aria-label="添加方式">
+      <button type="button" class="paste-tab is-on" data-paste-tab="one" role="tab" aria-selected="true">单条</button>
+      <button type="button" class="paste-tab" data-paste-tab="many" role="tab" aria-selected="false">批量粘贴</button>
+    </div>
+
+    <div data-paste-pane="one">
     <div class="paste-preview">
       <span class="link-icon paste-icon" id="pasteIcon" aria-hidden="true"><span class="initials">…</span></span>
       <div class="paste-preview-text">
@@ -994,6 +1012,16 @@ if ($__isAdmin) {
 
     <label class="f-label" for="pDescr">描述</label>
     <textarea class="f-input f-textarea" id="pDescr" name="descr" rows="2" maxlength="200" autocomplete="off" placeholder="一句话说明这个站点是做什么的（可留空）"></textarea>
+    </div>
+
+    <?php /* 批量粘贴：一行一个网址。默认分组/隐藏仍用下面那两个共用控件，
+             预览区每行都能单独覆盖 —— 一次贴进来的链接本来就常分属几组。 */ ?>
+    <div data-paste-pane="many" hidden>
+      <label class="f-label" for="pManyUrls">网址（每行一个）</label>
+      <textarea class="f-input f-textarea paste-many-input" id="pManyUrls" rows="5" autocomplete="off" spellcheck="false" placeholder="https://example.com&#10;https://example.org/path"></textarea>
+      <p class="paste-many-tip" id="pManyTip">粘贴网址后自动识别。一行一条，重复的会跳过。</p>
+      <div class="paste-many-list" id="pManyList" aria-live="polite"></div>
+    </div>
 
     <label class="f-label" for="pGroup">分组</label>
     <select class="f-input" id="pGroup" name="group_id">
@@ -1304,9 +1332,9 @@ if ($__isAdmin) {
 <!-- 顺序：guest.js 先按本地数据重建侧栏/主区，ui.js 和 app.js 再绑事件。
      反过来的话 ui.js 缓存的 .gnav-item 引用会在重建后失效，
      分组高亮和点击滚动全部失灵（实测坑）。三个都 defer，按文档顺序执行。 -->
-<script src="js-i18n.php?f=guest&v=57&l=<?= hp_lang() ?>" defer></script>
+<script src="js-i18n.php?f=guest&v=58&l=<?= hp_lang() ?>" defer></script>
 <script src="js-i18n.php?f=ui&v=55&l=<?= hp_lang() ?>" defer></script>
-<script src="js-i18n.php?f=app&v=56&l=<?= hp_lang() ?>" defer></script>
+<script src="js-i18n.php?f=app&v=58&l=<?= hp_lang() ?>" defer></script>
 
 </body>
 </html>

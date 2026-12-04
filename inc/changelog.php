@@ -31,6 +31,36 @@ function hp_changelog(): array
        自己没参与过的修订历史。以后每发一版，在最前面加一条即可。 */
     return [
         [
+            'ver'  => 'V1.2.6',
+            'date' => '2026-12-05',
+            'lead' => '这一版把「一批网址入库」做顺了：主页快速添加多了批量粘贴，一次贴多行，逐条改名称、分组和隐藏；主页勾选卡片后也能直接隐藏或取消隐藏，不用再跑后台。',
+            'sections' => [
+                [
+                    'title' => '批量粘贴',
+                    'items' => [
+                        '「快速添加」浮层顶部多了<strong>单条 / 批量粘贴</strong>两个标签。批量模式下按一行一个网址粘贴，也可以直接按 <kbd>Ctrl</kbd>+<kbd>V</kbd>——剪贴板里有多行网址时会自动进入批量模式。',
+                        '粘贴后立刻列出识别结果：<strong>无效网址、库里已有的、本批重复的都会标灰写明原因并跳过</strong>，不会中断整批。一次最多 100 条。',
+                        '每一条的名称、分组、隐藏都能单独改；不改的就跟着下方的共用分组与隐藏设置走。同一批里分属几个分组的网址不用再导完逐条返工。',
+                        '批量入库时不逐条等服务器抓网页信息（那样几十条要等好几分钟），先用域名当名称存进去；要补标题、描述和图标时，用链接管理页已有的「一键刷新」。',
+                    ],
+                ],
+                [
+                    'title' => '主页批量操作',
+                    'items' => [
+                        '勾选卡片后的底部批量条新增<strong>隐藏 / 取消隐藏</strong>两个按钮。此前这两个动作只有后台链接管理页才有，在主页勾选一批想藏几条得来回跑一趟。',
+                        '隐藏只对登录用户可见；游客看到的页面里本来就不含隐藏链接，所以这两个按钮不会显示给游客。',
+                    ],
+                ],
+                [
+                    'title' => '怎么升级',
+                    'items' => [
+                        '下载本版，覆盖同名文件。不要覆盖 <code>inc/config.php</code> 与 <code>data/</code>。',
+                        '升级后按一次 <kbd>Ctrl</kbd> + <kbd>F5</kbd>，让浏览器丢掉旧的 JS/CSS 缓存。',
+                    ],
+                ],
+            ],
+        ],
+        [
             'ver'  => 'V1.2.5',
             'date' => '2026-12-04',
             'lead' => '这一版让程序能直接交给英文用户：安装时选中文或 English，选完整个站——主页、登录页、后台十个面板——就是那一种语言，源码还是同一份。顺带把暗底皮肤里过亮的卡片压暗了一档。',
@@ -552,6 +582,36 @@ function hp_changelog(): array
 function hp_changelog_en(): array
 {
     return [
+        [
+            'ver'  => 'V1.2.6',
+            'date' => '2026-12-05',
+            'lead' => 'This release makes adding a batch of links smooth: Quick add now has bulk paste, so you can drop in many URLs at once and adjust the title, group and visibility of each one. The home page bulk bar also gains Hide and Unhide — previously those lived only in the admin panel.',
+            'sections' => [
+                [
+                    'title' => 'Bulk paste',
+                    'items' => [
+                        'Quick add now opens with <strong>Single / Bulk paste</strong> tabs. In bulk mode, paste one URL per line — or just press <kbd>Ctrl</kbd>+<kbd>V</kbd>; when the clipboard holds several URLs, bulk mode opens automatically.',
+                        'As you paste, every line is checked: <strong>invalid URLs, links already in your library and duplicates within the batch are greyed out with the reason and skipped</strong>, without stopping the rest. Up to 100 links at a time.',
+                        'Each row has its own title, group and visibility setting; anything you leave alone follows the shared group and visibility controls below. A batch spanning several groups no longer means fixing each link afterwards.',
+                        'Bulk import does not wait for the server to fetch each page (that would take minutes for dozens of links). Domains become titles immediately; use the existing Refresh metadata action in Link management when you want titles, descriptions and icons filled in.',
+                    ],
+                ],
+                [
+                    'title' => 'Home page bulk actions',
+                    'items' => [
+                        'The bottom bulk bar gains <strong>Hide / Unhide</strong>. These actions used to exist only in Link management, so hiding a few of the links you had selected on the home page meant a round trip to the admin panel.',
+                        'Hidden links are a signed-in concept: visitors never receive hidden links in the page at all, so these buttons are not shown to them.',
+                    ],
+                ],
+                [
+                    'title' => 'Upgrading',
+                    'items' => [
+                        'Download this release and overwrite the matching files. Do not overwrite <code>inc/config.php</code> or <code>data/</code>.',
+                        'After upgrading, press <kbd>Ctrl</kbd> + <kbd>F5</kbd> once so the browser drops its old JS/CSS cache.',
+                    ],
+                ],
+            ],
+        ],
         [
             'ver'  => 'V1.2.5',
             'date' => '2026-12-04',

@@ -342,6 +342,29 @@
       });
     }
 
+    /* 批量新增游客态：和单条 add 一样只造内存对象、回一个 ok，
+       DOM 由 app.js 的 insertCard 插入，随后 MutationObserver 落到 localStorage。 */
+    if (a === 'add_many') {
+      var items = Array.isArray(body.items) ? body.items : [];
+      var links = [];
+      items.forEach(function (it) {
+        var u = String(it.url || '');
+        var h = hostOf(u);
+        links.push({
+          id: --seq,
+          title: String(it.title || h || ''),
+          url: u,
+          descr: String(it.descr || ''),
+          icon: '',
+          host: h,
+          hue: hue(h),
+          group_id: Number(it.group_id || 0),
+          hidden: it.hidden ? 1 : 0
+        });
+      });
+      return Promise.resolve({ ok: true, added: links.length, skipped: [], links: links });
+    }
+
     /* 分组操作：前端改的是侧栏，而 MutationObserver 只盯 .groups 主区，
        不落盘就会在随后 reload 时全丢。这里显式改本地数据并 write，
        reload 后 boot() 用同一份数据重建主区 + 侧栏，操作才真正生效。 */

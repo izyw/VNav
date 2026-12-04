@@ -468,9 +468,202 @@
     }
     fFetch?.addEventListener('click', fetchPMeta);
 
+    /* ================= 批量粘贴 =================
+       一行一个网址。逐行可覆盖分组与隐藏；没改的行跟着下面的共用控件走。
+       库里已有的和本批重复的标灰跳过 —— 不中断整批，也不让用户白改一遍。 */
+    const manyInput = document.getElementById('pManyUrls');
+    const manyList = document.getElementById('pManyList');
+    const manyTip = document.getElementById('pManyTip');
+    const EYE_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>';
+    let manyRows = [];
+
+    function hostShort(url) {
+      try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; }
+    }
+
+    function parseMany(text) {
+      const seen = new Set();
+      const existing = new Set(
+        [...document.querySelectorAll('.link-item')]
+          .map(li => String(li.dataset.url || '').replace(/\/+$/, '').toLowerCase())
+          .filter(Boolean)
+      );
+      const out = [];
+      for (const raw of String(text || '').split(/\r?\n/)) {
+        const line = raw.trim().replace(/^[\s>*-]*(?:\d+[.、)]\s*)?/, '').trim();
+        if (!line || line.length > 2048) continue;
+        const url = extractUrl(line);
+        if (!url) { out.push({ raw: line, invalid: true, note: '不是有效网址' }); continue; }
+        const key = url.replace(/\/+$/, '').toLowerCase();
+        if (existing.has(key)) { out.push({ url, invalid: true, note: '库里已经有了' }); continue; }
+        if (seen.has(key)) { out.push({ url, invalid: true, note: '和上面重复' }); continue; }
+        seen.add(key);
+        out.push({ url, host: hostShort(url), title: guessTitle(url) });
+      }
+      return out;
+    }
+
+    function validMany() { return manyRows.filter(r => !r.invalid); }
+
+    function updateSaveText() {
+      if (!btnText) return;
+      if (busy) { btnText.textContent = '添加中'; return; }
+      btnText.textContent = box.dataset.mode === 'many'
+        ? ('添加 ' + validMany().length + ' 条')
+        : '添加';
+    }
+
+    function renderMany() {
+      if (!manyList) return;
+      manyList.innerHTML = '';
+      const globalHidden = document.getElementById('pHidden');
+      const fGroupSel = document.getElementById('pGroup');
+      manyRows.forEach((it, i) => {
+        const row = document.createElement('div');
+        row.className = 'paste-many-row' + (it.invalid ? ' is-invalid' : '');
+        const top = document.createElement('div');
+        top.className = 'pmrow-top';
+        const hostEl2 = document.createElement('span');
+        hostEl2.className = 'pmrow-host';
+        hostEl2.textContent = it.url || it.raw;
+        const rm = document.createElement('button');
+        rm.type = 'button'; rm.className = 'pmrow-x'; rm.textContent = '×';
+        rm.title = '移除这一行';
+        rm.addEventListener('click', () => { manyRows.splice(i, 1); renderMany(); updateSaveText(); });
+        top.append(hostEl2, rm);
+        row.appendChild(top);
+
+        if (it.invalid) {
+          const note = document.createElement('p');
+          note.className = 'pmrow-note';
+          note.textContent = it.note;
+          row.appendChild(note);
+          manyList.appendChild(row);
+          return;
+        }
+
+        const title = document.createElement('input');
+        title.className = 'f-input pmrow-title';
+        title.value = it.title || '';
+        title.maxLength = 60;
+        title.addEventListener('input', () => { it.title = title.value; });
+        row.appendChild(title);
+
+        const meta = document.createElement('div');
+        meta.className = 'pmrow-meta';
+        const sel = document.createElement('select');
+        sel.className = 'f-input';
+        if (fGroupSel) {
+          [...fGroupSel.options].forEach(o => {
+            const opt = document.createElement('option');
+            opt.value = o.value; opt.textContent = o.textContent;
+            sel.appendChild(opt);
+          });
+        }
+        sel.value = String(it.group_id != null ? it.group_id : (fGroupSel ? fGroupSel.value : 0));
+        sel.addEventListener('change', () => { it.group_id = Number(sel.value); });
+        meta.appendChild(sel);
+
+        if (globalHidden) {
+          const eye = document.createElement('button');
+          eye.type = 'button';
+          eye.className = 'pmrow-eye';
+          const cur = it.hidden != null ? it.hidden : (globalHidden.checked ? 1 : 0);
+          if (cur) eye.classList.add('is-on');
+          eye.innerHTML = EYE_SVG;
+          eye.title = cur ? '隐藏中，点击改为公开' : '公开，点击隐藏';
+          eye.addEventListener('click', () => {
+            it.hidden = it.hidden != null ? (it.hidden ? 0 : 1) : (globalHidden.checked ? 0 : 1);
+            const on = !!it.hidden;
+            eye.classList.toggle('is-on', on);
+            eye.title = on ? '隐藏中，点击改为公开' : '公开，点击隐藏';
+          });
+          meta.appendChild(eye);
+        }
+        row.appendChild(meta);
+        manyList.appendChild(row);
+      });
+      if (manyTip) {
+        const bad = manyRows.length - validMany().length;
+        manyTip.textContent = manyRows.length
+          ? ('共 ' + manyRows.length + ' 行，可添加 ' + validMany().length + ' 条' + (bad ? '，跳过 ' + bad + ' 条' : '') + '。分组与隐藏可逐条改。')
+          : '粘贴网址后自动识别。一行一条，重复的会跳过。';
+      }
+    }
+
+    function setPasteTab(mode) {
+      const many = mode === 'many';
+      box.dataset.mode = mode;
+      box.querySelectorAll('[data-paste-tab]').forEach(b => {
+        const on = b.dataset.pasteTab === mode;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      const one = box.querySelector('[data-paste-pane="one"]');
+      const ma = box.querySelector('[data-paste-pane="many"]');
+      if (one) one.hidden = many;
+      if (ma) ma.hidden = !many;
+      updateSaveText();
+    }
+
+    function openManyBox(text) {
+      lastFocus = document.activeElement;
+      clearError();
+      manyRows = parseMany(text);
+      if (manyInput) manyInput.value = text;
+      renderMany();
+      setPasteTab('many');
+      scrim.hidden = false;
+      box.hidden = false;
+      document.body.style.overflow = 'hidden';
+      setTimeout(() => manyInput?.focus(), 0);
+    }
+
+    box.querySelectorAll('[data-paste-tab]').forEach(b => {
+      b.addEventListener('click', () => {
+        setPasteTab(b.dataset.pasteTab);
+        if (b.dataset.pasteTab === 'many' && manyInput) manyInput.focus();
+      });
+    });
+    manyInput?.addEventListener('input', () => {
+      manyRows = parseMany(manyInput.value);
+      renderMany();
+      updateSaveText();
+    });
+    fGroup?.addEventListener('change', () => { if (box.dataset.mode === 'many') renderMany(); });
+    document.getElementById('pHidden')?.addEventListener('change', () => {
+      if (box.dataset.mode === 'many') renderMany();
+    });
+
+    async function submitMany() {
+      const items = validMany().map(it => {
+        const gh = document.getElementById('pHidden');
+        return {
+          url: it.url,
+          title: (it.title || '').trim() || guessTitle(it.url),
+          group_id: it.group_id != null ? it.group_id : Number(fGroup ? fGroup.value : 0),
+          hidden: it.hidden != null ? it.hidden : (gh && gh.checked ? 1 : 0),
+        };
+      });
+      if (!items.length) { showError('没有可添加的网址'); return; }
+      setBusy(true);
+      try {
+        const res = await api({ action: 'add_many', items });
+        (res.links || []).forEach(l => insertCard(l));
+        const skipped = (res.skipped || []).length;
+        toast('已添加 ' + (res.added != null ? res.added : items.length) + ' 条'
+          + (skipped ? '，跳过 ' + skipped + ' 条' : ''), 'ok');
+        closeBox();
+      } catch (err) {
+        showError(err.message);
+        setBusy(false);
+      }
+    }
+
     function openBox(url) {
       lastFocus = document.activeElement;
       clearError();
+      setPasteTab('one');
       fUrl.value = url;
       fTitle.value = '';
       if (fDescr) fDescr.value = '';
@@ -492,6 +685,7 @@
     function openBoxManual(msg) {
       lastFocus = document.activeElement;
       clearError();
+      setPasteTab('one');
       fUrl.value = '';
       fTitle.value = '';
       if (fDescr) fDescr.value = '';
@@ -518,16 +712,18 @@
       busy = on;
       saveBtn.disabled = on;
       spinner.hidden = !on;
-      btnText.textContent = on ? '添加中' : '添加';
+      updateSaveText();
     }
 
     document.addEventListener('paste', e => {
       if (!box.hidden) return;
       const text = (e.clipboardData || window.clipboardData)?.getData('text') || '';
-      const url = extractUrl(text);
-      if (!url) return;
+      const rows = parseMany(text);
+      const valid = rows.filter(r => !r.invalid);
+      if (!valid.length) return;
       e.preventDefault();
-      openBox(url);
+      if (valid.length > 1) openManyBox(text);
+      else openBox(valid[0].url);
     });
 
     /* Ctrl+V 粘贴添加。
@@ -551,9 +747,11 @@
       }
       try {
         const t = await navigator.clipboard.readText();
-        const url = extractUrl(t);
-        if (url) {
-          openBox(url);
+        const valid = parseMany(t).filter(r => !r.invalid);
+        if (valid.length > 1) {
+          openManyBox(t);
+        } else if (valid.length === 1) {
+          openBox(valid[0].url);
         } else {
           openBoxManual('剪贴板里没找到网址，请粘贴到下面');
         }
@@ -602,6 +800,7 @@
       e.preventDefault();
       if (busy) return;
       clearError();
+      if (box.dataset.mode === 'many') { await submitMany(); return; }
 
       const url = fUrl.value.trim();
       const title = fTitle.value.trim();
@@ -1381,6 +1580,28 @@
     }
   }
 
+  /* 隐藏 / 取消隐藏。服务端 bulk 早已支持这两个 op，此前只有后台按钮，
+     前台勾完一批想藏几条得跑一趟后台。这里只更新 data-hidden：
+     登录用户的前台本来就渲染全部链接（含隐藏），靠这个属性打私人角标；
+     真正「游客看不到」由服务端查询时过滤，所以不必动 DOM 结构。 */
+  async function bulkHidden(op) {
+    const ids = [...picked].map(Number);
+    if (!ids.length) return;
+    const hide = op === 'hide';
+    try {
+      const res = await api({ action: 'bulk', op, ids });
+      ids.forEach(id => {
+        const li = document.querySelector('.link-item[data-id="' + id + '"]');
+        if (li) li.dataset.hidden = hide ? '1' : '0';
+      });
+      clearPicks();
+      toast((hide ? '已隐藏 ' : '已取消隐藏 ') + (res.affected || ids.length) + ' 条',
+        'ok');
+    } catch (err) {
+      toast(err.message, 'bad');
+    }
+  }
+
   async function bulkMoveTo(gid) {
     const ids = [...picked].map(Number);
     if (!ids.length) return;
@@ -1413,6 +1634,7 @@
     const op = btn.dataset.bulk;
     if (op === 'clear') { clearPicks(); return; }
     if (op === 'delete') { bulkDelete(); return; }
+    if (op === 'hide' || op === 'show') { bulkHidden(op); return; }
     if (op === 'icon' || op === 'meta') { bulkFetch(op, btn); }
   });
 

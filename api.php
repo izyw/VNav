@@ -371,6 +371,77 @@ try {
             ]);
         }
 
+        /* ---------- 批量新增（一次粘贴多行 URL） ----------
+           前台「批量粘贴」走这里。和单条 add 共用网址校验、分组归属、
+           重复检测与隐藏规则，但逐条隔离：一条失败不影响整批。
+           不在这里同步抓元信息 —— N 条串行抓取会拖到分钟级；
+           提交后由前端按需走已有的 bulk_fetch 补标题/描述/图标。 */
+        case 'add_many': {
+            $items = $body['items'] ?? [];
+            if (!is_array($items) || !$items) json_err('没有可添加的网址');
+            if (count($items) > 100) json_err('一次最多添加 100 条');
+
+            /* 分组有效集一次查完，避免每行一条 SQL。非法 gid 一律归「未分组」，
+               和单条 add 的兜底一致 —— 不因为批量就放宽归属校验。 */
+            $stG = db()->prepare('SELECT id FROM groups WHERE user_id = ?');
+            $stG->execute([$U]);
+            $validGids = array_map('intval', $stG->fetchAll(PDO::FETCH_COLUMN));
+
+            $stMax = db()->prepare('SELECT COALESCE(MAX(sort), 0) FROM links WHERE user_id = ?');
+            $stMax->execute([$U]);
+            $maxSort = (int)$stMax->fetchColumn();
+
+            $stIns = db()->prepare(
+                'INSERT INTO links(user_id, group_id, title, url, icon, icon_kind, descr, sort, hidden, created_at, updated_at)
+                 VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            );
+            $stDup = db()->prepare('SELECT 1 FROM links WHERE url = ? AND user_id = ?');
+
+            $added = [];
+            $skipped = [];
+            foreach ($items as $it) {
+                if (!is_array($it)) continue;
+                $rawUrl = (string)($it['url'] ?? '');
+                $url = safe_url($rawUrl);
+                if ($url === null) {
+                    $skipped[] = ['url' => $rawUrl, 'reason' => '网址格式不正确'];
+                    continue;
+                }
+                $stDup->execute([$url, $U]);
+                if ($stDup->fetchColumn()) {
+                    $skipped[] = ['url' => $url, 'reason' => '已经存在'];
+                    continue;
+                }
+                $title = trim((string)($it['title'] ?? ''));
+                if ($title === '') $title = host_of($url);
+                $title = mb_substr($title, 0, 60);
+                $gid = (int)($it['group_id'] ?? 0);
+                if ($gid > 0 && !in_array($gid, $validGids, true)) $gid = 0;
+                $hidden = !empty($it['hidden']) && $it['hidden'] !== '0' ? 1 : 0;
+                $descr = mb_substr(trim((string)($it['descr'] ?? '')), 0, 120);
+                try {
+                    $stIns->execute([$U, $gid ?: null, $title, $url, '', 'auto', $descr,
+                                     $maxSort + 10, $hidden, now(), now()]);
+                } catch (Throwable $e) {
+                    $skipped[] = ['url' => $url, 'reason' => '保存失败'];
+                    continue;
+                }
+                $maxSort += 10;
+                $added[] = [
+                    'id'      => (int)db()->lastInsertId(),
+                    'title'   => $title,
+                    'url'     => $url,
+                    'icon'    => '',
+                    'descr'   => $descr,
+                    'host'    => host_of($url),
+                    'hue'     => hue_of(host_of($url)),
+                    'group_id'=> $gid,
+                    'hidden'  => $hidden,
+                ];
+            }
+            json_ok(['added' => count($added), 'skipped' => $skipped, 'links' => $added]);
+        }
+
         /* ---------- 抓取元信息（粘贴时先认名称/图标） ---------- */
         case 'identify': {
             if (!$CONFIG['fetch_meta']) {
