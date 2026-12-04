@@ -16,8 +16,6 @@
 
 No Docker, no MySQL, no Node — if PHP runs, this runs. A backup is one file: copy `data/home.db` away, copy it back on another machine.
 
-The interface is **bilingual (Chinese / English)**. Pick the language in the installer (Chinese is the default, English is the second option) and the whole site — home page, sign-in page and all ten admin panels — is in that language. There is no language switcher on the front end: a visitor sees what the person who deployed the site chose. To change it later, go to Appearance → Interface language in the admin; the entire site follows.
-
 <p align="center"><img src="docs/home-atlas.png" alt="Vnav home page">
   <br>
   <sub>Default theme Atlas: groups on the left, cards on the right, four to a row</sub>
@@ -38,7 +36,6 @@ One more thing: a start page should stay a start page. Clocks and weather are on
 - **Drag to sort** — in edit mode, hold a card and drag it. Across groups, or onto a group name in the sidebar to move it whole. Release and it is saved.
 - **Bulk actions** — tick several cards, then move them to a group, fetch icons, pull metadata or delete them in one go.
 - **Preset data** — 11 groups and 73 well-known sites, ready the moment you install; one button clears them if you want your own.
-- **Bilingual UI** — installer, home page, sign-in page and the entire admin are available in Chinese and English. The source stays in Chinese; English comes from a dictionary applied at output time, so both languages are always the same code.
 - **Almost no external requests** — icons are cached locally and the search-engine logos and fonts are self-hosted, so the page loads no third-party resources and works offline (search aside). The one exception is a site your server cannot reach: that single icon is loaded from the source by your own browser.
 - **One zip, three jobs** — the same archive is the installer, the upgrade package and the recovery package. Upload it in the admin to upgrade, and version rollback is allowed.
 - **Light** — with 316 sites the first-paint HTML is 108 KB uncompressed, 16 KB gzipped. Rendered on the server, so it still browses with JavaScript disabled.
