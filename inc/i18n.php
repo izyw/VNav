@@ -19,12 +19,11 @@
  *     字段，导出接口的数据一个字节都不动（翻了就等于破坏备份）；
  *   - 外部 JS：js-i18n.php 按语言吐一份翻好的，URL 里带 &l=en。
  *
- * 语言判定顺序：?lang= > cookie > 站点设置 site_lang（安装时选） > zh。
+ * 语言判定：站点设置 site_lang（安装时选，之后在后台改）。整站一种语言，
+ * 前台不放切换入口 —— 这是部署者的决定，不是访客的偏好。
  */
 declare(strict_types=1);
 if (!defined('HP_ROOT')) { http_response_code(404); exit; }
-
-const HP_LANG_COOKIE = 'vnav_lang';
 
 /** 只认 zh / en 两个值，其他一律当没填 */
 function hp_lang_valid(string $v): string
@@ -40,7 +39,15 @@ function hp_lang_valid(string $v): string
 }
 
 /**
- * 当前界面语言。
+ * 当前界面语言，就是站点设置里的 site_lang。
+ *
+ * 语言是「站点属性」，不是「访客偏好」：装的时候选一次，之后整站——前台、
+ * 登录页、后台——统一用这一种。前台不放切换入口：面向中文访客的站就该是
+ * 中文，面向英文访客的站就该是英文，让访客自己找开关是把部署者的决定推给
+ * 了他不认识的人。要改，进后台「外观偏好 → 界面语言」，改完全站一起变。
+ *
+ * 安装向导还没有数据库，它自己带着语言变量渲染，不经过这里。
+ *
  * @return string 'zh' | 'en'
  */
 function hp_lang(): string
@@ -50,35 +57,8 @@ function hp_lang(): string
         return $lang;
     }
 
-    // 1) URL 显式指定：顺便种 cookie，点完之后整站都跟着走
-    if (isset($_GET['lang'])) {
-        $q = hp_lang_valid((string)$_GET['lang']);
-        if ($q !== '') {
-            if (!headers_sent()) {
-                setcookie(HP_LANG_COOKIE, $q, [
-                    'expires'  => time() + 365 * 86400,
-                    'path'     => '/',
-                    'secure'   => (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off')
-                                  || strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https',
-                    'httponly' => true,
-                    'samesite' => 'Lax',
-                ]);
-            }
-            $_COOKIE[HP_LANG_COOKIE] = $q;
-            return $lang = $q;
-        }
-    }
-
-    // 2) 访客上一次的选择
-    if (isset($_COOKIE[HP_LANG_COOKIE])) {
-        $c = hp_lang_valid((string)$_COOKIE[HP_LANG_COOKIE]);
-        if ($c !== '') {
-            return $lang = $c;
-        }
-    }
-
-    // 3) 站点默认值（安装时选的那一项）。没装库时 setting() 不存在，直接跳过 ——
-    //    安装向导自己要能跑，不能被这里拖死。
+    // 站点默认值（安装时选的那一项）。没装库时 setting() 不存在，直接跳过 ——
+    // 安装向导自己要能跑，不能被这里拖死。
     if (function_exists('setting')) {
         try {
             $s = hp_lang_valid(setting('site_lang', 'zh'));

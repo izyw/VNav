@@ -16,7 +16,7 @@
 
 No Docker, no MySQL, no Node — if PHP runs, this runs. A backup is one file: copy `data/home.db` away, copy it back on another machine.
 
-The interface is **bilingual (Chinese / English)**. Pick the language in the installer (Chinese is the default, English is the second option) and the whole site follows — home page, sign-in page and all ten admin panels. Visitors can switch for themselves with `?lang=en`.
+The interface is **bilingual (Chinese / English)**. Pick the language in the installer (Chinese is the default, English is the second option) and the whole site — home page, sign-in page and all ten admin panels — is in that language. There is no language switcher on the front end: a visitor sees what the person who deployed the site chose. To change it later, go to Appearance → Interface language in the admin; the entire site follows.
 
 <p align="center"><img src="docs/home-atlas.png" alt="Vnav home page">
   <br>

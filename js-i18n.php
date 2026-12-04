@@ -41,11 +41,10 @@ if (!is_file($__path)) {
     exit('/* not found */');
 }
 
-// 语言：只认显式传参，读不到就当中文（不查库 —— 这个请求不该为了一行设置去连 SQLite）
+// 语言：由页面渲染时写在 URL 里（l=hp_lang()），这里不查库 —— 一个静态资源
+// 请求不该为了一行设置去连 SQLite。这也意味着它不是开关：改 URL 只会让 JS
+// 文案和页面错位，前台没有入口，也没有人会去改。
 $__lang = hp_lang_valid((string)($_GET['l'] ?? ''));
-if ($__lang === '') {
-    $__lang = hp_lang_valid((string)($_COOKIE[HP_LANG_COOKIE] ?? ''));
-}
 if ($__lang === '') {
     $__lang = 'zh';
 }

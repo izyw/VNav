@@ -874,7 +874,7 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
       <header class="adm-head">
         <div>
           <h1 class="adm-title">外观偏好</h1>
-          <p class="adm-sub">主页的标题、形态、配色与搜索框，都在这里定。</p>
+          <p class="adm-sub"><?= hp_t('主页的标题、形态、配色、语言与搜索框，都在这里定。', 'Title, layout, theme, language and search box for the home page — all set here.') ?></p>
         </div>
       </header>
 
@@ -882,7 +882,7 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
         <?php $curLang = setting('site_lang', 'zh') === 'en' ? 'en' : 'zh'; ?>
         <section class="adm-panel">
           <h2 class="panel-title">界面语言</h2>
-          <p class="panel-hint">站点默认用哪种语言。访客也可以用地址栏的 <code>?lang=en</code> 自己切，选择只记在他自己的浏览器里。</p>
+          <p class="panel-hint"><?= hp_t('整站用哪种语言。装好之后一般不用再动 —— 中文站留给中文访客，英文站留给英文访客。改完整个站（前台、登录页、后台）一起变。', 'Which language the whole site uses. Normally you set this once: a Chinese site for Chinese visitors, an English site for English visitors. Changing it here switches the entire site — home page, sign-in page and admin.') ?></p>
           <div class="layout-radios" role="radiogroup" aria-label="界面语言">
             <label class="layout-radio<?= $curLang === 'zh' ? ' is-on' : '' ?>">
               <input type="radio" name="site_lang" value="zh" <?= $curLang === 'zh' ? 'checked' : '' ?>>

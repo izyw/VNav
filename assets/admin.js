@@ -578,7 +578,7 @@
         open_new_tab: fd.get('open_new_tab') ? '1' : '0',
         stats_on: fd.get('stats_on') ? '1' : '0',
         stats_keep: Number(fd.get('stats_keep') || 90),
-        // 界面语言：服务端据此决定默认语言，同时把本站 cookie 写成同一个值
+        // 界面语言：写进 site_lang，整站（前台、登录页、后台）都读这一个值
         site_lang: fd.get('site_lang') || 'zh',
       };
       // 语言变了要整页重载才看得到效果（页面是服务端渲的），

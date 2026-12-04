@@ -966,17 +966,6 @@ try {
                     $v = mb_substr(trim((string)$v), 0, 120);
                 }
                 setting_set($k, (string)$v);
-                /* 语言是「立刻生效」的开关：写库的同时把当前浏览器的
-                   cookie 也改成同一个值，否则站长的浏览器还带着旧语言的
-                   cookie，保存完看起来像没生效。 */
-                if ($k === 'site_lang' && !headers_sent()) {
-                    setcookie(HP_LANG_COOKIE, (string)$v, [
-                        'expires'  => time() + 365 * 86400,
-                        'path'     => '/',
-                        'httponly' => true,
-                        'samesite' => 'Lax',
-                    ]);
-                }
                 $saved++;
             }
             json_ok(['saved' => $saved]);

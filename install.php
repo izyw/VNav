@@ -3,8 +3,8 @@
  * 一次性安装向导。装完请删除本文件或改名。
  *
  * 双语：界面语言在页面顶部选（默认中文，第二项 English），选中的这一项
- * 会写进 settings.site_lang，成为整站的默认界面语言；访客之后还能用
- * ?lang=en / ?lang=zh 自己切。
+ * 会写进 settings.site_lang，整站从此就是这一种语言 —— 前台、登录页、后台
+ * 都读它，前台不提供切换。装完想改，到后台「外观偏好 → 界面语言」。
  */
 declare(strict_types=1);
 define('HP_ROOT', __DIR__);
@@ -22,16 +22,14 @@ require __DIR__ . '/inc/i18n.php';
 
 hp_compress_start(6);
 
-/* 安装页还没有数据库，语言的三个来源都取不到 setting()：
-   URL > 表单 > cookie > 中文。 */
+/* 安装页还没有数据库，取不到 setting()：语言只有两个来源，
+   URL（页顶那两颗胶囊）> 表单回填。没有第三个 —— 这时候站还没建起来，
+   没有什么「访客偏好」可谈。 */
 $lang = '';
 if (isset($_GET['lang'])) {
     $lang = hp_lang_valid((string)$_GET['lang']);
 } elseif (isset($_POST['lang'])) {
     $lang = hp_lang_valid((string)$_POST['lang']);
-}
-if ($lang === '' && isset($_COOKIE[HP_LANG_COOKIE])) {
-    $lang = hp_lang_valid((string)$_COOKIE[HP_LANG_COOKIE]);
 }
 if ($lang === '') {
     $lang = 'zh';
