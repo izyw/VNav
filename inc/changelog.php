@@ -31,6 +31,38 @@ function hp_changelog(): array
        自己没参与过的修订历史。以后每发一版，在最前面加一条即可。 */
     return [
         [
+            'ver'  => 'V1.2.5',
+            'date' => '2026-12-04',
+            'lead' => '这一版让程序能直接交给英文用户：安装时选中文或 English，选完整个站——主页、登录页、后台十个面板——就是那一种语言，源码还是同一份。顺带把暗底皮肤里过亮的卡片压暗了一档。',
+            'sections' => [
+                [
+                    'title' => '中英双语',
+                    'items' => [
+                        '安装向导顶部可选界面语言，默认中文，第二项 English。选中哪一项，整站就用哪一种，之后没有第二个开关。',
+                        '覆盖主页、登录页与后台全部十个面板，包括提示语、对话框、按钮与表单校验文字。',
+                        '你的数据不会被翻译：书签标题、描述、分组名、图标名按你自己写的显示，中英两种界面下都是原样。',
+                        '源码仍然只有一份中文。英文由 <code>inc/lang/en.php</code> 的一张词典在输出时替换，改中文文案时英文跟着变，不会出现「改了中文忘了英文」的分叉。',
+                        '后台「外观偏好 → 界面语言」可随时改，改完整个站一起变。',
+                        'README 增加英文版（<code>README.en.md</code>），仓库首页可一键切换。',
+                    ],
+                ],
+                [
+                    'title' => '外观',
+                    'items' => [
+                        '暗底皮肤（Atlas 暗色与工作台暗色）把卡片标题和图标的亮度压低一档，满屏卡片不再成片发光；侧栏亮度保持不变。',
+                    ],
+                ],
+                [
+                    'title' => '怎么升级',
+                    'items' => [
+                        '下载本版，覆盖同名文件。不要覆盖 <code>inc/config.php</code> 与 <code>data/</code>。',
+                        '升级后按一次 <kbd>Ctrl</kbd> + <kbd>F5</kbd>，让浏览器丢掉旧的 JS/CSS 缓存。',
+                        '从 V1.2.4 及更早版本升上来，默认仍是中文，不用做任何事；想换成英文，到后台「外观偏好」里改。',
+                    ],
+                ],
+            ],
+        ],
+        [
             'ver'  => 'V1.2.4',
             'date' => '2026-12-02',
             'lead' => '这一版把外观收得更舒服：工作台皮肤不再刺眼、卡片和 Atlas 一样高，搜索按钮换成回车折箭头；「跟随系统」改成能搭配任意皮肤的勾选项，后台链接管理的眼睛按钮让隐私状态一眼可见。',
@@ -520,6 +552,38 @@ function hp_changelog(): array
 function hp_changelog_en(): array
 {
     return [
+        [
+            'ver'  => 'V1.2.5',
+            'date' => '2026-12-04',
+            'lead' => 'This release is what makes the program usable by an English-speaking audience: the installer asks which language the site speaks, and the whole site — home page, sign-in page and all ten admin panels — stays in that language from one codebase. The dark themes also get their card titles toned down a notch.',
+            'sections' => [
+                [
+                    'title' => 'Bilingual interface',
+                    'items' => [
+                        'The installer opens with a language choice at the top: Chinese (the default) or English. Whatever you pick is what the entire site uses — there is no second switch to hunt for.',
+                        'Covers the home page, the sign-in page and all ten admin panels, down to hints, dialogs, buttons and form validation.',
+                        'Your data is never translated. Bookmark titles, descriptions, group names and icon names render exactly as you typed them, in either language.',
+                        'The source stays single-language (Chinese). English comes from one dictionary in <code>inc/lang/en.php</code> applied at output time, so editing a Chinese string updates the English too — no second copy drifting out of sync.',
+                        'Change it later under Appearance → Interface language; the whole site follows.',
+                        'The README now has an English version (<code>README.en.md</code>), switchable from the top of the repository page.',
+                    ],
+                ],
+                [
+                    'title' => 'Themes',
+                    'items' => [
+                        'The dark themes (Atlas dark and Workbench dark) dim card titles and icon foregrounds by one step, so a screen full of cards no longer glows; the sidebar keeps its original brightness.',
+                    ],
+                ],
+                [
+                    'title' => 'How to upgrade',
+                    'items' => [
+                        'Download this release and overwrite the files of the same name. Do not overwrite <code>inc/config.php</code> or <code>data/</code>.',
+                        'Press <kbd>Ctrl</kbd> + <kbd>F5</kbd> once after upgrading so the browser drops the old JS/CSS cache.',
+                        'Upgrading from V1.2.4 or earlier: the site stays in Chinese by default, nothing to do. To switch to English, open Appearance in the admin.',
+                    ],
+                ],
+            ],
+        ],
         [
             'ver'  => 'V1.2.4',
             'date' => '2026-12-02',

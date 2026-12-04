@@ -4,7 +4,7 @@
   <p><strong>An open-source start page that gets out of the way</strong><br>
   Your everyday sites on one screen. One PHP directory, one SQLite file — upload it and it runs.</p>
   <p>
-    <img alt="Version" src="https://img.shields.io/badge/version-1.2.4-blue">
+    <img alt="Version" src="https://img.shields.io/badge/version-1.2.5-blue">
     <img alt="PHP" src="https://img.shields.io/badge/PHP-8.1%2B-777bb4">
     <img alt="SQLite" src="https://img.shields.io/badge/SQLite-single%20file-003b57">
     <img alt="Build step" src="https://img.shields.io/badge/build%20step-none-brightgreen">
