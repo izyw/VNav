@@ -37,19 +37,42 @@ html[data-theme^='frame'] {
        --muted:  #f5f5f5          → 悬停底色
        --sidebar: #fafafa         → 侧栏底色
      圆角比例是「一个基础值 × 系数」，不是一堆独立的数 —— 这套关系照搬了。 */
-  /* 2026-12-02：参考站的纯白主区太刺眼，整体压成柔灰。
-     层级差仍保持 6~8：page 236 < app 247 > side 241 > hover 234 > active 227，
-     靠细线而不是靠明暗落差分层这一条没变。 */
-  --fr-page:   #ececed;   /* 框外那圈底 */
-  --fr-app:    #f7f7f8;   /* 框内 */
-  --fr-side:   #f1f1f2;   /* 侧栏 */
-  --fr-hover:  #eaeaec;
-  --fr-active: #e3e3e5;
-  --fr-line:   #dedee0;
-  --fr-line-2: #c8c8cc;
+  /* 2026-12-02 第一版压成柔灰（page 236 / app 247），用户仍嫌刺眼；
+     2026-12-03 再整体降 14~16 阶到护眼浅灰。大面积的卡片 app 247→233
+     是关键——上次只降 8 阶肉眼几乎无感。
+     2026-12-04 先拉开层次：顶栏/侧栏/主区此前 233/228/226，侧栏与主区
+     只差 2 阶，肉眼等于同色。把框外、侧栏、主区各压一档；同日二次微调
+     按用户要求把卡片/侧栏/顶栏提亮、主区暂留 216；三次微调用户觉得主区
+     太暗，提到 226——只比侧栏暗 5 阶。
+     最终阶梯：顶栏 242 > 卡片 238 > 窗口 233 > 侧栏 231 > 主区 226
+     （内容的凹槽）> 框外 212。卡片仍从主区浮起 12 阶。
+     hover 220 / active 213 比所在底色深一档表示交互。
+     次要文字 ink-3 同步压暗 149→133，否则底暗了它会糊。
+     主文字 ink / ink-2 不动——对比度本来就够，压暗反而发灰。 */
+  --fr-page:   #d4d4d8;   /* 框外那圈底：桌面 */
+  --fr-app:    #e9e9eb;   /* 窗口本体：搜索框 / 登录钮 / 弹层仍用这一支 */
+  /* 2026-12-04 二次微调：用户要「主区不变，卡片/侧栏/顶栏各亮一点」。
+     顶栏和卡片原先都挂在 --fr-app(233) 上，要单独提亮就得拆成两支：
+     顶栏 #f2f2f4(242) 最亮（窗口的脸），卡片 #eeeef0(238) 次之（从凹槽
+     浮起的纸片）。--fr-app 保持 233 只管窗口壳、搜索框、工具钮、弹层。
+     ⚠️ frame-dark 必须同步覆盖这两支，否则暗色会继承亮色块的值。 */
+  --fr-bar:    #f2f2f4;   /* 顶栏 */
+  --fr-card:   #eeeef0;   /* 链接卡片 */
+  /* 2026-12-03：主区独立底色。此前四处全用 --fr-app，只靠 1px 线分割，
+     层次被抹平。2026-12-04 曾降到 216，用户仍嫌暗，三次微调回到 226：
+     只比侧栏(231)暗 5 阶，比卡片(238)暗 12 阶——卡片靠 1px 边框和极轻
+     阴影浮起，不需要主区压得很深。
+     阶梯：顶栏 242 > 卡片 238 > 窗口 233 > 侧栏 231 > 主区 226 > 框外 212。
+     ⚠️ frame-dark 必须单独覆盖这个变量，否则暗色会继承这里的亮灰。 */
+  --fr-stage:  #e2e2e5;   /* 主区（容纳卡片，比侧栏略暗一档） */
+  --fr-side:   #e7e7e9;   /* 侧栏：231，比主区亮 5 阶 */
+  --fr-hover:  #dcdcde;
+  --fr-active: #d5d5d8;
+  --fr-line:   #d0d0d3;
+  --fr-line-2: #bdbdc1;
   --fr-ink:    #0a0a0a;
   --fr-ink-2:  #525252;
-  --fr-ink-3:  #95959d;
+  --fr-ink-3:  #85858d;
   --fr-ring:   rgba(10, 10, 10, .08);
   /* 危险色（侧栏删除）。亮色用暗红实底；暗色那一版见下面的暗色块 ——
      同一个红在深底上会掉到几乎看不见，必须换一支。 */
@@ -76,20 +99,20 @@ html[data-theme^='frame'] {
      Atlas 的规则（body.hp .link 之类）在 frame 下仍然匹配，若这些变量
      没定义，它们会读到空值 —— 表现为某个角落突然没有背景或边框。
      这里整体接管，漏覆盖的地方也只是「颜色按 frame 的来」，不会崩。 */
-  --at-paper:    #ececed;
-  --at-paper-hi: #f7f7f8;
-  --at-card:     #f7f7f8;
-  --at-sunken:   #ececed;
+  --at-paper:    #d4d4d8;
+  --at-paper-hi: #e9e9eb;
+  --at-card:     #eeeef0;
+  --at-sunken:   #d4d4d8;
   --at-ink:      #18181b;
   --at-ink-2:    #52525b;
-  --at-ink-3:    #95959d;
-  --at-rule:     #dedee0;
-  --at-rule-2:   #c8c8cc;
+  --at-ink-3:    #85858d;
+  --at-rule:     #d0d0d3;
+  --at-rule-2:   #bdbdc1;
   --at-accent:   #18181b;
   --at-accent-2: #000000;
   --at-accent-s: rgba(24, 24, 27, .06);
-  --at-scrim:    rgba(236, 236, 237, .7);
-  --at-nav-bg:   #f1f1f2;
+  --at-scrim:    rgba(212, 212, 216, .7);
+  --at-nav-bg:   #e7e7e9;
 
   --at-sh-xs: 0 1px 2px rgba(24, 24, 27, .04);
   --at-sh-sm: 0 1px 2px rgba(24, 24, 27, .04);
@@ -101,7 +124,7 @@ html[data-theme^='frame'] {
   --at-ico-fg-s: 0%;  --at-ico-fg-l: 45%;
   --at-ico-ln-s: 0%;  --at-ico-ln-l: 90%;
   --at-ico-inset: none;
-  --at-img-bg: #f7f7f8;
+  --at-img-bg: #e9e9eb;
 
   --at-font: var(--fr-font);
   --at-font-d: var(--fr-font);
@@ -170,6 +193,18 @@ html[data-theme='frame-dark'] {
 
   --fr-page:   #000000;   /* 框外那一圈：纯黑，让窗口的边真正浮起来 */
   --fr-app:    #0a0a0a;   /* 框内主区 */
+  /* 2026-12-04：亮色块把顶栏/卡片拆成 --fr-bar / --fr-card 两支单独提亮，
+     暗色必须在这里把它们按回窗口色 —— 不覆盖就会继承亮色的 242/238。
+     暗色卡片另有 color-mix(+5% 白) 的规则浮起，顶栏与窗口同色是惯例。 */
+  --fr-bar:    var(--fr-app);
+  --fr-card:   var(--fr-app);
+  /* 2026-12-03 修复：亮色块给 .stage 单独加了 --fr-stage（主区比卡片深
+     一档），而 frame-dark 同样命中 html[data-theme^='frame']，不在这里
+     覆盖就会整块继承亮色的 #e2e2e5 —— 黑框里糊一片亮灰，刚压暗的标题
+     和 Logo 落在亮底上反而灰得读不清。暗色里卡片靠 +5% 白浮起，主区
+     回到窗口底色就够分层（侧栏 #171717 > 卡片 #161616 > 主区 #0a0a0a
+     > 框外 #000）。 */
+  --fr-stage:  var(--fr-app);
   --fr-side:   #171717;   /* 侧栏：暗色里「更靠前 = 更亮」 */
   --fr-hover:  #262626;
   --fr-active: #303030;
@@ -180,6 +215,10 @@ html[data-theme='frame-dark'] {
   --fr-ink-3:  #8a8a8a;   /* 不是 shadcn 的 #737373：那个值压在小字上是 4.05:1，
                              不到 AA 的 4.5。提到 #8a8a8a 之后 5.6:1 —— 暗底
                              上的小字本来就该比白底给得更多。 */
+  /* 2026-12-03：卡片标题对卡底 20:1 过高，单独降（20:1→12.7→约 8:1）；
+     侧栏/顶栏仍用 --fr-ink 原亮度（用户认可的柔和参照）。
+     仍高于描述 6.08，标题比描述亮的层级不乱。 */
+  --fr-ink-card: #adadad;
   --fr-ring:   rgba(255, 255, 255, .12);
 
   /* 危险色换一支：暗红 #d92d20 在 #0a0a0a 上几乎看不见，
@@ -216,9 +255,10 @@ html[data-theme='frame-dark'] {
   --at-sh-xl: 0 16px 40px -12px rgba(0, 0, 0, .70);
 
   /* 占位字母反过来：浅字 + 深底。饱和度仍是 0 —— 中性灰是工作台的身份，
-     不借用 atlas 那套带紫的 #2a2a2e。 */
+     不借用 atlas 那套带紫的 #2a2a2e。
+     2026-12-03 前景亮度 72%→62%→54%：和降过的标题一起再收，不再成片发亮。 */
   --at-ico-bg-s: 0%;  --at-ico-bg-l: 20%;
-  --at-ico-fg-s: 0%;  --at-ico-fg-l: 72%;
+  --at-ico-fg-s: 0%;  --at-ico-fg-l: 54%;
   --at-ico-ln-s: 0%;  --at-ico-ln-l: 26%;
   --at-img-bg: #1a1a1a;
 
@@ -295,7 +335,7 @@ html[data-theme^='frame'] body.hp .topbar {
   min-height: 56px;
   padding: 0 16px;
   gap: 18px;
-  background: var(--fr-app);
+  background: var(--fr-bar);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   border-bottom: 1px solid var(--fr-line);
@@ -462,7 +502,7 @@ html[data-theme^='frame'] body.hp .stage {
   padding: 22px 24px 40px;
   overflow-y: auto;
   overflow-x: hidden;
-  background: var(--fr-app);
+  background: var(--fr-stage);
   /* 必须显式撑满。
      home.css 给 .stage 写了 `max-width: var(--hp-maxw); margin: 0 auto` ——
      在普通流里那只是「超宽屏时别拉太长」，但到了 grid 里，**自动外边距会
@@ -537,7 +577,7 @@ html[data-theme^='frame'] body.hp .link {
   gap: 13px;
   border: 1px solid var(--fr-line);
   border-radius: var(--fr-r-card);
-  background: var(--fr-app);
+  background: var(--fr-card);
   /* 参考站的卡片带一层 `0 1px 2px rgba(0,0,0,.05)`：极轻，作用是让白卡在
      白底上「有一点点厚度」，而不是完全平贴。Atlas 追求的是同一件事，
      只是它的阴影更散。 */
@@ -547,7 +587,7 @@ html[data-theme^='frame'] body.hp .link {
 }
 html[data-theme^='frame'] body.hp .link:hover {
   border-color: var(--fr-line-2);
-  background: var(--fr-app);
+  background: var(--fr-card);
   box-shadow: var(--fr-sh-card-h);
   transform: none;
 }
@@ -573,7 +613,9 @@ html[data-theme^='frame'][data-layout='card'] body.hp .link-title {
   font-size: 15px;
   font-weight: 500;
   letter-spacing: -.008em;
-  color: var(--fr-ink);
+  /* 暗色下卡片标题单独降一档（--fr-ink-card），侧栏/顶栏仍用 --fr-ink；
+     亮色未定义时回落 --fr-ink，观感不变。 */
+  color: var(--fr-ink-card, var(--fr-ink));
 }
 html[data-theme^='frame'] body.hp .link-sub {
   font-family: var(--fr-font);
@@ -1019,6 +1061,11 @@ html[data-theme='frame-dark'] body.hp .link-icon,
 html[data-theme='frame-dark'][data-layout='card'] body.hp .link-icon {
   background: color-mix(in srgb, var(--fr-ink) 8%, var(--fr-app));
 }
+/* 2026-12-03：暗底上真实 logo 偏亮，压一档。用 opacity 不用 brightness：
+   brightness 会把本来就深的 logo（Claude/Kimi）压没，opacity 与深色容器底
+   混合则亮的降、暗的几乎不动。frame 容器底比 atlas 略亮，用 .68。
+   亮色皮肤不加此规则，观感不变。 */
+html[data-theme='frame-dark'] body.hp .link-icon.has-img img { opacity: .68; }
 
 /* 弹层：比顶栏亮一档 + 更强阴影。暗色里纯靠阴影浮不起来，
    需要「底比周围亮」这条额外的线索。 */

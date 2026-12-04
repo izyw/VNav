@@ -153,6 +153,12 @@ html[data-theme='atlas-dark'] {
   --at-ink:      #f5f5f7;
   --at-ink-2:    #a1a1a6;
   --at-ink-3:    #86868b;
+  /* 2026-12-03：卡片文字/图标在暗底上对比度过高（标题对卡底原 15:1，
+     正文只需 4.5）。侧栏保持原亮度不动（那是用户认可的柔和参照），
+     只给卡片单独降——卡片面积大、纯白标题成片，才是刺眼来源。
+     当日二次下调 #c9c9ce→#b3b3b8（15:1→约 7.7:1），仍高于描述 4.58，
+     标题比描述亮的层级不乱。 */
+  --at-ink-card: #b3b3b8;
   --at-rule:     rgba(255, 255, 255, .10);
   --at-rule-2:   rgba(255, 255, 255, .20);
   --at-accent:   #0a84ff;
@@ -169,9 +175,11 @@ html[data-theme='atlas-dark'] {
   --at-card-rest: 0 1px 2px rgba(0, 0, 0, .3);
 
   /* 暗底同理：80% 亮度 + 60% 饱和的字母在 #1e1e24 卡上会「发光」，
-     压到 72% / 24% 之后是「安静的浅灰」，白 logo 才是唯一亮的东西。 */
+     压到 72% / 24% 之后是「安静的浅灰」，白 logo 才是唯一亮的东西。
+     2026-12-03 前景亮度 60%→52%→44%：图标符号随标题一起再收，融入
+     侧栏那种柔和观感，彩色仍可辨（饱和不变）。 */
   --at-ico-bg-s: 18%;  --at-ico-bg-l: 24%;
-  --at-ico-fg-s: 18%;  --at-ico-fg-l: 60%;
+  --at-ico-fg-s: 18%;  --at-ico-fg-l: 44%;
   --at-ico-ln-s: 16%;  --at-ico-ln-l: 31%;
   --at-ico-inset: inset 0 1px 0 rgba(255, 255, 255, .07);
   --at-img-bg:  #2a2a2e;
@@ -245,6 +253,7 @@ html[data-theme='atlas-dark'][data-accent] {
     --at-ink:      #f5f5f7;
     --at-ink-2:    #a1a1a6;
     --at-ink-3:    #86868b;
+    --at-ink-card: #b3b3b8;
     --at-rule:     rgba(255, 255, 255, .10);
     --at-rule-2:   rgba(255, 255, 255, .20);
     --at-accent:   #0a84ff;
@@ -260,7 +269,7 @@ html[data-theme='atlas-dark'][data-accent] {
     --at-sh-xl: 0 8px 20px rgba(0, 0, 0, .6), 0 28px 64px -22px rgba(0, 0, 0, .9);
 
     --at-ico-bg-s: 24%;  --at-ico-bg-l: 23%;
-    --at-ico-fg-s: 60%;  --at-ico-fg-l: 80%;
+    --at-ico-fg-s: 60%;  --at-ico-fg-l: 60%;
     --at-ico-ln-s: 20%;  --at-ico-ln-l: 31%;
     --at-ico-inset: inset 0 1px 0 rgba(255, 255, 255, .07);
     --at-img-bg:  #2a2a2e;
@@ -1307,6 +1316,12 @@ body.hp .link-icon.has-img {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5);
 }
 body.hp .link-icon img { padding: 4px; }
+/* 2026-12-03：暗底上拉下来的真实 logo 偏亮（白底 favicon L 218~226，
+   像白膏药贴在深卡上），统一压一档。用 opacity 而非 brightness——
+   brightness 是乘法，会把本来就深的 logo（Claude/Kimi L 45~53）压到看不见；
+   opacity 与深色容器底（--at-img-bg）混合，亮的降下来、暗的几乎不动。
+   实测白底 218→165、深色 53→50。亮色皮肤不加此规则，观感不变。 */
+html[data-theme='atlas-dark'] body.hp .link-icon.has-img img { opacity: .7; }
 body.hp .initials {
   font-family: var(--at-font-d);
   font-size: 14px;
@@ -1331,7 +1346,9 @@ body.hp .link-title {
   /* 负字距只管西文：中文每个字都是满格方块，-.012em 会让字缝黏住 */
   letter-spacing: -.004em;
   line-height: 1.38;
-  color: var(--at-ink);
+  /* 暗色下卡片标题单独降一档（--at-ink-card），侧栏/顶栏仍用 --at-ink；
+     亮色未定义该变量时回落 --at-ink，观感不变。 */
+  color: var(--at-ink-card, var(--at-ink));
 }
 /* 描述：真实描述优先（后端已输出），没有时回落域名。12.5px 灰 —— 它是注释。 */
 body.hp .link-sub {
