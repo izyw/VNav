@@ -19,10 +19,10 @@
 declare(strict_types=1);
 if (!defined('HP_ROOT')) { http_response_code(404); exit; } // 入口守卫：与 .htaccess 的 404 保持一致，直接访问不暴露路径存在
 
-/** 国家码 → 中文名。只列常见国家/地区，其余按代码显示。 */
+/** 国家码 → 名称。中文 / 英文各一份，按界面语言取；未收录的按代码显示。 */
 function hp_country_name(string $cc): string
 {
-    static $map = [
+    static $zh = [
         'CN' => '中国', 'HK' => '中国香港', 'MO' => '中国澳门', 'TW' => '中国台湾',
         'US' => '美国', 'JP' => '日本', 'KR' => '韩国', 'SG' => '新加坡', 'MY' => '马来西亚',
         'TH' => '泰国', 'VN' => '越南', 'PH' => '菲律宾', 'ID' => '印度尼西亚', 'IN' => '印度',
@@ -41,9 +41,31 @@ function hp_country_name(string $cc): string
         'IR' => '伊朗', 'IQ' => '伊拉克', 'KZ' => '哈萨克斯坦', 'UZ' => '乌兹别克斯坦',
         'MN' => '蒙古', 'KH' => '柬埔寨', 'LA' => '老挝', 'MM' => '缅甸',
     ];
+    static $en = [
+        'CN' => 'China', 'HK' => 'Hong Kong, China', 'MO' => 'Macao, China', 'TW' => 'Taiwan, China',
+        'US' => 'United States', 'JP' => 'Japan', 'KR' => 'South Korea', 'SG' => 'Singapore',
+        'MY' => 'Malaysia', 'TH' => 'Thailand', 'VN' => 'Vietnam', 'PH' => 'Philippines',
+        'ID' => 'Indonesia', 'IN' => 'India', 'PK' => 'Pakistan', 'BD' => 'Bangladesh',
+        'LK' => 'Sri Lanka', 'NP' => 'Nepal', 'AU' => 'Australia', 'NZ' => 'New Zealand',
+        'CA' => 'Canada', 'MX' => 'Mexico', 'BR' => 'Brazil', 'AR' => 'Argentina',
+        'CL' => 'Chile', 'CO' => 'Colombia', 'PE' => 'Peru', 'GB' => 'United Kingdom',
+        'IE' => 'Ireland', 'FR' => 'France', 'DE' => 'Germany', 'NL' => 'Netherlands',
+        'BE' => 'Belgium', 'LU' => 'Luxembourg', 'CH' => 'Switzerland', 'AT' => 'Austria',
+        'IT' => 'Italy', 'ES' => 'Spain', 'PT' => 'Portugal', 'GR' => 'Greece',
+        'SE' => 'Sweden', 'NO' => 'Norway', 'DK' => 'Denmark', 'FI' => 'Finland',
+        'IS' => 'Iceland', 'PL' => 'Poland', 'CZ' => 'Czechia', 'SK' => 'Slovakia',
+        'HU' => 'Hungary', 'RO' => 'Romania', 'BG' => 'Bulgaria', 'UA' => 'Ukraine',
+        'RU' => 'Russia', 'BY' => 'Belarus', 'LT' => 'Lithuania', 'LV' => 'Latvia',
+        'EE' => 'Estonia', 'TR' => 'Türkiye', 'IL' => 'Israel', 'AE' => 'United Arab Emirates',
+        'SA' => 'Saudi Arabia', 'QA' => 'Qatar', 'KW' => 'Kuwait', 'EG' => 'Egypt',
+        'ZA' => 'South Africa', 'NG' => 'Nigeria', 'KE' => 'Kenya', 'MA' => 'Morocco',
+        'IR' => 'Iran', 'IQ' => 'Iraq', 'KZ' => 'Kazakhstan', 'UZ' => 'Uzbekistan',
+        'MN' => 'Mongolia', 'KH' => 'Cambodia', 'LA' => 'Laos', 'MM' => 'Myanmar',
+    ];
     $cc = strtoupper(trim($cc));
-    if ($cc === '') return '未知';
-    return $map[$cc] ?? $cc;
+    $isEn = function_exists('hp_lang') && hp_lang() === 'en';
+    if ($cc === '') return $isEn ? 'Unknown' : '未知';
+    return ($isEn ? $en : $zh)[$cc] ?? $cc;
 }
 
 /** @return array<string,string> 国家码 => 中文名，供后台下拉用 */

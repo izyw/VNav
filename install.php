@@ -1,6 +1,10 @@
 <?php
 /**
  * 一次性安装向导。装完请删除本文件或改名。
+ *
+ * 双语：界面语言在页面顶部选（默认中文，第二项 English），选中的这一项
+ * 会写进 settings.site_lang，成为整站的默认界面语言；访客之后还能用
+ * ?lang=en / ?lang=zh 自己切。
  */
 declare(strict_types=1);
 define('HP_ROOT', __DIR__);
@@ -14,8 +18,30 @@ if (is_file(__DIR__ . '/inc/config.php')) {
 
 require __DIR__ . '/inc/compress.php';
 require __DIR__ . '/inc/schema.php';
+require __DIR__ . '/inc/i18n.php';
 
 hp_compress_start(6);
+
+/* 安装页还没有数据库，语言的三个来源都取不到 setting()：
+   URL > 表单 > cookie > 中文。 */
+$lang = '';
+if (isset($_GET['lang'])) {
+    $lang = hp_lang_valid((string)$_GET['lang']);
+} elseif (isset($_POST['lang'])) {
+    $lang = hp_lang_valid((string)$_POST['lang']);
+}
+if ($lang === '' && isset($_COOKIE[HP_LANG_COOKIE])) {
+    $lang = hp_lang_valid((string)$_COOKIE[HP_LANG_COOKIE]);
+}
+if ($lang === '') {
+    $lang = 'zh';
+}
+$EN = $lang === 'en';
+
+/** 双语取词：$T('中文', 'English') */
+$T = static function (string $zh, string $en) use ($EN): string {
+    return $EN ? $en : $zh;
+};
 
 $cfgFile = __DIR__ . '/inc/config.php';
 $exists  = is_file($cfgFile);
@@ -27,8 +53,10 @@ $err = '';
 $locked = $exists;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $locked) {
-    $err = '检测到已安装（inc/config.php 存在），安装程序已锁定。'
-         . '如需重装，请先手动删除 inc/config.php 与 data/home.db。';
+    $err = $T(
+        '检测到已安装（inc/config.php 存在），安装程序已锁定。如需重装，请先手动删除 inc/config.php 与 data/home.db。',
+        'This site is already installed (inc/config.php exists), so the installer is locked. To reinstall, delete inc/config.php and data/home.db first.'
+    );
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$locked) {
@@ -42,7 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$locked) {
     }
 
     if ($user === '' || strlen($pass) < 8) {
-        $err = '账号不能为空，密码至少 8 位。';
+        $err = $T('账号不能为空，密码至少 8 位。', 'Username cannot be empty, and the password must be at least 8 characters.');
     } else {
         $dbPath = __DIR__ . '/data/home.db';
         if (!is_dir(__DIR__ . '/data')) {
@@ -61,19 +89,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$locked) {
             $pdo->exec('PRAGMA journal_mode=WAL');
             hp_install_schema($pdo);
 
-            /* 默认链接库：9 个分组、67 条站点（见 inc/seed.php）。
+            /* 默认链接库：11 个分组、73 条站点（见 inc/seed.php）。
                只在 links 为空时灌 —— 带着自己的 home.db 来装的人不会被覆盖。
-               失败不算安装失败：没有默认数据只是首页空着，站点本身是好的。 */
+               失败不算安装失败：没有默认数据只是首页空着，站点本身是好的。
+               英文安装时分组名跟着译（站点标题是品牌名，保持原样）。 */
             $seedMsg = '';
             try {
                 require_once __DIR__ . '/inc/seed.php';
-                $seed = hp_seed_apply($pdo);
+                $seed = hp_seed_apply($pdo, $lang);
                 if (!$seed['skipped']) {
-                    $seedMsg = '已导入 ' . $seed['groups'] . ' 个分组、' . $seed['links']
-                             . ' 条常用站点（图标请在后台「图标」页点一次「补图标」抓取）。';
+                    $seedMsg = $T(
+                        '已导入 ' . $seed['groups'] . ' 个分组、' . $seed['links'] . ' 条常用站点（图标请在后台「图标」页点一次「补图标」抓取）。',
+                        'Imported ' . $seed['groups'] . ' groups and ' . $seed['links'] . ' links. Fetch their icons from the admin page with one click.'
+                    );
                 }
             } catch (Throwable $e) {
-                $seedMsg = '默认数据导入失败（不影响使用）：' . $e->getMessage();
+                $seedMsg = $T('默认数据导入失败（不影响使用）：', 'Could not import the starter data (the site still works): ') . $e->getMessage();
             }
 
             if ($title !== '') {
@@ -89,6 +120,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$locked) {
             $pdo->prepare('INSERT INTO settings(user_id, k, v) VALUES(0, ?, ?)
                            ON CONFLICT(user_id, k) DO UPDATE SET v = excluded.v')
                 ->execute(['site_mode', $mode]);
+            // 界面语言：安装时选的这一项就是整站默认
+            $pdo->prepare('INSERT INTO settings(user_id, k, v) VALUES(0, ?, ?)
+                           ON CONFLICT(user_id, k) DO UPDATE SET v = excluded.v')
+                ->execute(['site_lang', $lang]);
 
             $tpl = file_get_contents(__DIR__ . '/inc/config.sample.php');
             $tpl = str_replace(
@@ -121,21 +156,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$locked) {
                 date('Y-m-d H:i:s'),
             ]);
 
-            $msg = '安装完成！当前为<strong>' . ($mode === 'single' ? '单人模式' : '多人模式')
-                 . '</strong>（可在后台「模式切换」里随时改）。请立刻删除 install.php，然后进入主页。'
+            $msg = $T('安装完成！当前为', 'Installation complete. Mode: ')
+                 . '<strong>' . ($mode === 'single'
+                        ? $T('单人模式', 'Single-user')
+                        : $T('多人模式', 'Multi-user'))
+                 . '</strong>'
+                 . $T('（可在后台「模式切换」里随时改）。请立刻删除 install.php，然后进入主页。',
+                     ' (you can change this later under “Switch mode”). Now delete install.php and open your site.')
                  . ($seedMsg !== '' ? ' ' . $seedMsg : '');
         } catch (Throwable $e) {
-            $err = '安装失败：' . $e->getMessage();
+            $err = $T('安装失败：', 'Installation failed: ') . $e->getMessage();
         }
     }
 }
 ?>
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="<?= $EN ? 'en' : 'zh-CN' ?>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>安装 · Vnav</title>
+<title><?= $T('安装', 'Install') ?> · Vnav</title>
 <style>
 :root{--bg:#14111c;--panel:#1e1a28;--line:#332c44;--text:#f2eee7;--dim:#a9a1b8;--accent:#f0b429}
 *{box-sizing:border-box}
@@ -167,45 +207,60 @@ a{color:var(--accent)}
 .mode-opt b{display:block;font-size:14px;color:var(--text);margin-bottom:3px}
 .mode-opt small{display:block;font-size:11.5px;line-height:1.45;color:var(--dim)}
 .mode-opt input:focus-visible~b{outline:2px solid var(--accent);outline-offset:2px}
+/* 语言切换：两颗并排的小胶囊，第一项中文（默认），第二项 English */
+.lang-switch{display:flex;gap:8px;margin:0 0 20px}
+.lang-opt{flex:1;text-align:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;
+  font-size:13.5px;font-weight:600;color:var(--dim);text-decoration:none;background:#171320;
+  transition:border-color .15s,color .15s,background .15s}
+.lang-opt:hover{border-color:#6b5c8f;color:var(--text)}
+.lang-opt.is-on{border-color:var(--accent);background:#241d12;color:var(--text)}
 </style>
 </head>
 <body>
 <div class="card">
-  <h1>安装 vnav</h1>
-  <p class="sub">创建数据库与管理员账号，只需一次。</p>
+  <?php if (!$msg): ?>
+  <div class="lang-switch" role="group" aria-label="<?= $T('界面语言', 'Interface language') ?>">
+    <a class="lang-opt<?= $EN ? '' : ' is-on' ?>" href="?lang=zh" hreflang="zh-CN">中文</a>
+    <a class="lang-opt<?= $EN ? ' is-on' : '' ?>" href="?lang=en" hreflang="en">English</a>
+  </div>
+  <?php endif; ?>
+
+  <h1><?= $T('安装 Vnav', 'Install Vnav') ?></h1>
+  <p class="sub"><?= $T('创建数据库与管理员账号，只需一次。', 'Create the database and your admin account. Takes about a minute.') ?></p>
   <?php if ($msg): ?>
-    <div class="ok"><?= htmlspecialchars($msg, ENT_QUOTES, 'UTF-8') ?></div>
-    <p><a href="index.php">→ 打开主页</a>　<a href="login.php">→ 后台登录</a></p>
+    <div class="ok"><?= $msg /* 自带 <strong>，其余部分已在上面按语言拼好 */ ?></div>
+    <p><a href="index.php">→ <?= $T('打开主页', 'Open the home page') ?></a>　<a href="login.php">→ <?= $T('后台登录', 'Admin sign-in') ?></a></p>
   <?php elseif ($locked): ?>
     <?php if ($err): ?><div class="bad"><?= htmlspecialchars($err, ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
-    <div class="bad">检测到 <code>inc/config.php</code> 已存在，安装程序已锁定。</div>
-    <p>站点已经在运行，直接进入即可：</p>
-    <p><a href="index.php">→ 打开主页</a>　<a href="login.php">→ 后台登录</a></p>
-    <p class="sub" style="margin-top:22px">确实要重装，请先删除这两个：
+    <div class="bad"><?= $T('检测到', 'Found') ?> <code>inc/config.php</code><?= $T('已存在，安装程序已锁定。', ' — the installer is locked.') ?></div>
+    <p><?= $T('站点已经在运行，直接进入即可：', 'Your site is already running. Go straight in:') ?></p>
+    <p><a href="index.php">→ <?= $T('打开主页', 'Open the home page') ?></a>　<a href="login.php">→ <?= $T('后台登录', 'Admin sign-in') ?></a></p>
+    <p class="sub" style="margin-top:22px"><?= $T('确实要重装，请先删除这两个：', 'To reinstall, delete these two files first:') ?>
       <code>inc/config.php</code>、<code>data/home.db</code>。</p>
   <?php else: ?>
     <?php if ($err): ?><div class="bad"><?= htmlspecialchars($err, ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
     <form method="post">
-      <label>使用模式</label>
-      <div class="mode-opts" role="radiogroup" aria-label="使用模式">
+      <input type="hidden" name="lang" value="<?= $lang ?>">
+      <label><?= $T('使用模式', 'Usage mode') ?></label>
+      <div class="mode-opts" role="radiogroup" aria-label="<?= $T('使用模式', 'Usage mode') ?>">
         <label class="mode-opt">
           <input type="radio" name="site_mode" value="multi" checked>
-          <b>多人模式</b>
-          <small>开放注册，每人一个账号，链接各自独立</small>
+          <b><?= $T('多人模式', 'Multi-user') ?></b>
+          <small><?= $T('开放注册，每人一个账号，链接各自独立', 'Open sign-up: one account each, separate links') ?></small>
         </label>
         <label class="mode-opt">
           <input type="radio" name="site_mode" value="single">
-          <b>单人模式</b>
-          <small>自己用：不开放注册、链接免登录可见</small>
+          <b><?= $T('单人模式', 'Single-user') ?></b>
+          <small><?= $T('自己用：不开放注册、链接免登录可见', 'Just for you: no sign-up, links public') ?></small>
         </label>
       </div>
-      <label for="site_title">主页标题</label>
+      <label for="site_title"><?= $T('主页标题', 'Site title') ?></label>
       <input id="site_title" name="site_title" value="Vnav">
-      <label for="user">管理员账号</label>
+      <label for="user"><?= $T('管理员账号', 'Admin username') ?></label>
       <input id="user" name="user" value="admin" autocomplete="username" required>
-      <label for="pass">密码（至少 6 位）</label>
-      <input id="pass" name="pass" type="password" autocomplete="new-password" minlength="6" required>
-      <button type="submit">开始安装</button>
+      <label for="pass"><?= $T('密码（至少 8 位）', 'Password (at least 8 characters)') ?></label>
+      <input id="pass" name="pass" type="password" autocomplete="new-password" minlength="8" required>
+      <button type="submit"><?= $T('开始安装', 'Install now') ?></button>
     </form>
   <?php endif; ?>
 </div>

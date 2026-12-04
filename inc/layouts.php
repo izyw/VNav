@@ -9,6 +9,37 @@ if (!defined('HP_ROOT')) { http_response_code(404); exit; } // 入口守卫：�
 
 function hp_layouts(): array
 {
+    /* 英文界面直接返回英文，不走词典 —— 这些词（卡片 / 横排 / 紧凑 / 宫格）
+       也会出现在用户的书签标题里，逐词替换会连数据一起改掉。 */
+    if (function_exists('hp_lang') && hp_lang() === 'en') {
+        return [
+            'card' => [
+                'label' => 'Cards',
+                'name'  => 'Card deck',
+                'hint'  => 'Blocks of cards — the most information at a glance, made for a daily scan',
+                'svg'   => '<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>',
+            ],
+            'menu' => [
+                'label' => 'Rows',
+                'name'  => 'Row menu',
+                'hint'  => 'Pills strung along one line, like a nav bar — the shortest',
+                'svg'   => '<path d="M4 7h16M4 12h16M4 17h10"/>',
+            ],
+            'compact' => [
+                'label' => 'Compact',
+                'name'  => 'Compact list',
+                'hint'  => 'Dense single-column rows, easy even with dozens of links',
+                'svg'   => '<path d="M4 6h5M4 12h5M4 18h5M13 6h7M13 12h7M13 18h7"/>',
+            ],
+            'grid' => [
+                'label' => 'Grid',
+                'name'  => 'Icon grid',
+                'hint'  => 'Big centred icons — closest to a phone home screen',
+                'svg'   => '<rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/>',
+            ],
+        ];
+    }
+
     return [
         'card' => [
             'label' => '卡片',

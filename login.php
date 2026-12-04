@@ -17,6 +17,7 @@ require __DIR__ . '/inc/boot.php';
 require __DIR__ . '/inc/captcha.php';
 
 hp_compress_start(6);
+hp_i18n_start();
 session_boot();
 
 if (is_logged_in()) {
@@ -85,7 +86,7 @@ $waitUsr = $lockLeft($lockUsr);
 $wait    = max($waitIp, $waitUsr);
 if ($wait > 0) {
     $min = (int)ceil($wait / 60);
-    $err = "尝试次数过多，请 {$min} 分钟后再试。";
+    $err = hp_t('尝试次数过多，请 %d 分钟后再试。', 'Too many attempts. Try again in %d minutes.', $min);
 }
 
 // 当前 IP 的失败次数 —— 决定要不要出验证码
@@ -239,7 +240,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $wait === 0) {
             // 两个维度一起锁：换 IP 也还得面对账号那把锁
             $lockSet($lockIp, $LOCK_TIME, 'fails=' . $fails);
             $lockSet($lockUsr, $LOCK_TIME, 'fails=' . $fails);
-            $err = '连续失败 ' . $LOCK_LIMIT . ' 次，已锁定 15 分钟。';
+            $err = hp_t('连续失败 %d 次，已锁定 15 分钟。', 'Locked for 15 minutes after %d failed attempts.', $LOCK_LIMIT);
             $needCaptcha = false;
             $capToken = '';
         } else {
@@ -249,7 +250,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $wait === 0) {
                 $err = '账号或密码不正确。';
             }
             if ($left > 0 && $left <= 3) {
-                $err .= "（还可尝试 {$left} 次）";
+                $err .= hp_t('（还可尝试 %d 次）', ' (%d attempts left)', $left);
             }
             // 下一次请求必然是「已错过 1 次」的状态，所以这里就要备好新码
             $needCaptcha = $captchaOn;
@@ -261,7 +262,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $wait === 0) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="<?= h(hp_skin_safe(setting('theme', 'atlas'))) ?>" data-accent="<?= h(setting('accent', 'amber')) ?>">
+<html lang="<?= hp_lang_attr() ?>" data-theme="<?= h(hp_skin_safe(setting('theme', 'atlas'))) ?>" data-accent="<?= h(setting('accent', 'amber')) ?>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

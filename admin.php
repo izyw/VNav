@@ -15,6 +15,7 @@ require __DIR__ . '/inc/upgrade.php';
    普通账号到这里直接 403，不是靠前端隐藏入口。 */
 require_admin();
 hp_compress_start(6);
+hp_i18n_start();
 
 if (isset($_GET['logout'])) {
     /* 必须带 CSRF：否则第三方页面放一个 <img src=".../admin.php?logout=1">
@@ -59,7 +60,7 @@ if ($__singleMode) {
 $AU = hp_data_uid_for($seqLib);
 // 切 tab 时要把当前库带上，否则一点导航就跳回默认库
 $libQS    = $seqLib === 'mine' ? '&lib=mine' : '';
-$libLabel = $seqLib === 'mine' ? '我的链接库' : '网站默认';
+$libLabel = $seqLib === 'mine' ? hp_t('我的链接库', 'My library') : hp_t('网站默认', 'Site default');
 
 /* link_count 一并查出来：分组页要显示「删掉这个组会影响多少条链接」，
    链接页的「选中本组」也用得到。子查询比逐组再查一遍省事。 */
@@ -107,7 +108,7 @@ if ($tab === 'stats') {
        开始，日期显示出来是 31 天，与「近 30 天」对不上。 */
     $from = strtotime('today') - ($days - 1) * 86400;
     $to   = 0;                       // 0 = 不设上限（到此刻为止）
-    $rangeLabel = '近 ' . $days . ' 天';
+    $rangeLabel = hp_t('近 %d 天', 'Last %d days', $days);
     $custom = false;
 
     /* 自定义区间：?from=YYYY-MM-DD&to=YYYY-MM-DD（含两端）。
@@ -306,7 +307,7 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
     . "stroke-linecap='round' stroke-linejoin='round'/></svg>";
 ?>
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="<?= h(hp_skin_safe(setting('theme', 'atlas'))) ?>" data-accent="<?= h(setting('accent', 'amber')) ?>">
+<html lang="<?= hp_lang_attr() ?>" data-theme="<?= h(hp_skin_safe(setting('theme', 'atlas'))) ?>" data-accent="<?= h(setting('accent', 'amber')) ?>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -463,7 +464,7 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
         <div class="mr-body" id="mrBody" hidden>
           <p class="panel-hint">
             逐条回到原站点重读页面信息，把标题、描述、logo 更新成最新。
-            站点改版、换了 logo、当初抓得不好看的，刷一遍就好。
+            <?= hp_t('站点改版、换了 logo、当初抓得不好看的，刷一遍就好。', 'Redesigned sites, new logos, or a scrape that went badly the first time — one pass fixes them.') ?>
           </p>
 
           <div class="mr-progress" id="mrProgress" hidden>
@@ -473,7 +474,7 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
 
           <div class="panel-actions" style="justify-content:flex-start;flex-wrap:wrap">
             <button class="btn-primary" type="button" id="metaRefreshAll">
-              <span class="btn-text">全部刷新（<?= (int)$metaStats['total'] ?> 条）</span>
+              <span class="btn-text"><?= hp_t('全部刷新（%d 条）', 'Refresh all (%d)', (int)$metaStats['total']) ?></span>
               <span class="spinner" hidden aria-hidden="true"></span>
             </button>
             <button class="btn-ghost" type="button" id="metaRefreshMissing">
@@ -483,7 +484,7 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
           </div>
 
           <ul class="adm-tips">
-            <li>「全部刷新」会<strong>覆盖</strong>你手工改过的名称和描述；「只补缺失的」只填空着的那几项，已写的不动。</li>
+            <li><?= hp_t('「全部刷新」会<strong>覆盖</strong>你手工改过的名称和描述；「只补缺失的」只填空着的那几项，已写的不动。', '“Refresh all” <strong>overwrites</strong> the titles and descriptions you edited by hand; “Fill gaps only” touches just the empty fields.') ?></li>
             <li>要逐条访问对方站点，所以是分批跑的，进度条走完才算结束。中途可以去别的页，回来再点一次会接着刷。</li>
             <li>抓不到的（对方站点没有、被墙、或做了防盗链）会跳过并计数，不会把原值清空。</li>
           </ul>
@@ -556,7 +557,7 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
             <p class="adm-empty-sub">这一份只有你自己看得到，访客用的是「网站默认」那一份。<br>
               可以从默认库复制一份过来打底，也可以直接新增。</p>
             <div class="adm-empty-act">
-              <button class="btn-primary" id="cloneLibBtn" type="button">从「网站默认」复制一份</button>
+              <button class="btn-primary" id="cloneLibBtn" type="button">复制默认库</button>
               <button class="btn-ghost" id="newLinkBtn2" type="button">直接新增</button>
             </div>
           </div>
@@ -613,7 +614,7 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
             <input type="checkbox" id="bulkAll">
             <span>全选</span>
           </label>
-          <span class="adm-bulk-n" id="bulkCount">已选 0 条</span>
+          <span class="adm-bulk-n" id="bulkCount"><?= hp_t('已选 0 条', '0 links selected') ?></span>
           <span class="adm-bulk-sp"></span>
           <select id="bulkGroup" class="adm-bulk-select" aria-label="目标分组">
             <option value="">移到分组…</option>
@@ -757,7 +758,7 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
             <input type="checkbox" id="gBulkAll">
             <span>全选</span>
           </label>
-          <span class="adm-bulk-n" id="gBulkCount">已选 0 个</span>
+          <span class="adm-bulk-n" id="gBulkCount"><?= hp_t('已选 0 个', '0 groups selected') ?></span>
           <span class="adm-bulk-sp"></span>
           <select id="gMergeTarget" class="adm-bulk-select" aria-label="合并到哪个分组">
             <option value="">合并到…</option>
@@ -829,7 +830,7 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
             <h2 id="giconTitle">选择图标</h2>
             <?php /* 网格是可滚动的（最多 350px 高），必须写出来 ——
                      否则用户只看到头几排，会以为图标就这几个。 */ ?>
-            <span class="gicon-count">共 <?= count(hp_group_icon_set()) + 1 ?> 个 · 可上下滚动</span>
+            <span class="gicon-count"><?= hp_t('共 %d 个 · 可上下滚动', '%d icons · scroll for the rest', count(hp_group_icon_set()) + 1) ?></span>
             <button type="button" class="icon-btn" data-gicon-close aria-label="关闭">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
             </button>
@@ -878,6 +879,34 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
       </header>
 
       <form id="lookForm" class="adm-form" novalidate>
+        <?php $curLang = setting('site_lang', 'zh') === 'en' ? 'en' : 'zh'; ?>
+        <section class="adm-panel">
+          <h2 class="panel-title">界面语言</h2>
+          <p class="panel-hint">站点默认用哪种语言。访客也可以用地址栏的 <code>?lang=en</code> 自己切，选择只记在他自己的浏览器里。</p>
+          <div class="layout-radios" role="radiogroup" aria-label="界面语言">
+            <label class="layout-radio<?= $curLang === 'zh' ? ' is-on' : '' ?>">
+              <input type="radio" name="site_lang" value="zh" <?= $curLang === 'zh' ? 'checked' : '' ?>>
+              <span class="lr-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.5 9h17M3.5 15h17"/><path d="M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18"/></svg>
+              </span>
+              <span class="lr-text">
+                <span class="lr-name"><?= hp_t('中文', 'Chinese') ?></span>
+                <span class="lr-desc"><?= hp_t('默认。适合中文访客', 'Default. For Chinese-speaking visitors') ?></span>
+              </span>
+            </label>
+            <label class="layout-radio<?= $curLang === 'en' ? ' is-on' : '' ?>">
+              <input type="radio" name="site_lang" value="en" <?= $curLang === 'en' ? 'checked' : '' ?>>
+              <span class="lr-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.5 9h17M3.5 15h17"/><path d="M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18"/></svg>
+              </span>
+              <span class="lr-text">
+                <span class="lr-name">English</span>
+                <span class="lr-desc"><?= hp_t('主页和后台都用英文', 'Front page and admin in English') ?></span>
+              </span>
+            </label>
+          </div>
+        </section>
+
         <?php $curLogo = hp_site_logo(); ?>
         <section class="adm-panel">
           <h2 class="panel-title">基本信息</h2>
@@ -952,7 +981,7 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
             <div class="f-col">
               <label class="f-label" for="sIcp">ICP 备案号</label>
               <input class="f-input" id="sIcp" name="icp_beian" type="text" maxlength="40"
-                     placeholder="如 京ICP备12345678号-1" value="<?= h(setting('icp_beian')) ?>">
+                     placeholder="<?= hp_t('如 京ICP备12345678号-1', 'e.g. ICP 12345678-1') ?>" value="<?= h(setting('icp_beian')) ?>">
               <p class="f-hint">国内主机需要在首页底部展示。留空则不显示。</p>
             </div>
           </div>
@@ -1096,8 +1125,7 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
         <div>
           <h1 class="adm-title">统计分析</h1>
           <p class="adm-sub">
-            <?= h($stats['rangeLabel']) ?> 的访问与点击。后台自身的访问不计入 ——
-            否则你每刷新一次这里，数字就自己涨一格。
+            <?= hp_t('%s 的访问与点击。后台自身的访问不计入 —— 否则你每刷新一次这里，数字就自己涨一格。', '%s — visits and clicks. Visits to the admin are not counted, otherwise every refresh here would bump the numbers.', h($stats['rangeLabel'])) ?>
           </p>
         </div>
         <div class="adm-range-wrap">
@@ -1168,7 +1196,7 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
                像是「图画坏了」。给个 is-zero，样式里退成一条极浅的基线。 */
             $isZero = (int)$c === 0; ?>
             <span class="spark-bar<?= $isToday ? ' is-today' : '' ?><?= $isZero ? ' is-zero' : '' ?>" style="--h:<?= $hh ?>%"
-                  title="<?= h($d) ?>：<?= $c ?> 次">
+                  title="<?= hp_t('%s：%d 次', '%s: %d views', h($d), $c) ?>">
               <span class="spark-tip"><?= h(substr($d, 5)) ?> · <?= $c ?></span>
             </span>
           <?php endforeach; ?>
@@ -1180,7 +1208,7 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
         <section class="adm-panel">
           <h2 class="panel-title">点击榜</h2>
           <p class="panel-hint">
-            左边深色数字是<?= h($stats['rangeLabel']) ?>的点击数，竖线右侧灰色是历史累计。
+            左边深色数字是<?= hp_t('%s 的点击数，竖线右侧灰色是历史累计。', 'Clicks for %s are the dark number on the left; the grey one after the divider is the all-time total.', h($stats['rangeLabel'])) ?>
           </p>
           <?php if (!$stats['topLinks']): ?>
             <p class="adm-hint">还没有点击记录。</p>
@@ -1208,7 +1236,7 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
         <!-- 来源 -->
         <section class="adm-panel">
           <h2 class="panel-title">访问来源</h2>
-          <p class="panel-hint">只记来源域名，不存完整 URL —— 搜索关键词这类信息统计用不上。</p>
+          <p class="panel-hint"><?= hp_t('只记来源域名，不存完整 URL —— 搜索关键词这类信息统计用不上。', 'Only the referring domain is stored, never the full URL — search keywords would be of no use here.') ?></p>
           <?php if (!$stats['refKinds']): ?>
             <p class="adm-hint">还没有数据。</p>
           <?php else: ?>
@@ -1240,8 +1268,7 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
           <h2 class="panel-title">访客地区</h2>
           <?php if ($stats['geo']['country'] === 0 && $stats['geo']['city'] === 0): ?>
             <div class="adm-alert">
-              还没导入 IP 归属地库，所以地区全是「未知」。到「安全 → 访问控制」里点一次导入即可，
-              之后完全本地查询，不会再有任何外部请求。
+              <?= hp_t('还没导入 IP 归属地库，所以地区全是「未知」。到「安全 → 访问控制」里点一次导入即可，之后完全本地查询，不会再有任何外部请求。', 'No IP location database imported yet, so every region reads “unknown”. Import one under “Security → Access control”; after that every lookup is local, with no external requests at all.') ?>
             </div>
           <?php else: ?>
             <?php
@@ -1308,13 +1335,13 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
           <div>
             <h2 class="panel-title">访问明细</h2>
             <p class="panel-hint">
-              共 <?= number_format($stats['allVisits']) ?> 条 · 第 <?= (int)$stats['page'] ?>/<?= (int)$stats['pages'] ?> 页
+              <?= hp_t('共 %s 条 · 第 %d/%d 页', '%s visits · page %d of %d', number_format($stats['allVisits']), (int)$stats['page'], (int)$stats['pages']) ?>
             </p>
           </div>
           <?php /* 维护动作放标题行右侧：以前压在表格最底下，得翻完整页才看见。 */ ?>
           <div class="panel-head-act">
             <button class="btn-ghost btn-sm" type="button" id="statsPrune">
-              清理 <?= (int)setting('stats_keep', '90') ?> 天前
+              <?= hp_t('清理 %d 天前', 'Clear older than %d days', (int)setting('stats_keep', '90')) ?>
             </button>
             <button class="btn-danger btn-sm" type="button" id="statsClear">
               清空全部统计
@@ -1367,11 +1394,11 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
                   '<a class="pager-btn' . ($on ? ' is-on' : '') . '"'
                   . ' href="?tab=stats&amp;' . $win . '&amp;p=' . $p . '"'
                   . ($on ? ' aria-current="page"' : '') . '>' . $lb . '</a>';
-              if ($stats['page'] > 1) echo $mk($stats['page'] - 1, '← 上一页');
+              if ($stats['page'] > 1) echo $mk($stats['page'] - 1, hp_t('← 上一页', '← Prev'));
               $lo = max(1, $stats['page'] - 2);
               $hi = min($stats['pages'], $lo + 4);
               for ($p = $lo; $p <= $hi; $p++) echo $mk($p, (string)$p, $p === $stats['page']);
-              if ($stats['page'] < $stats['pages']) echo $mk($stats['page'] + 1, '下一页 →');
+              if ($stats['page'] < $stats['pages']) echo $mk($stats['page'] + 1, hp_t('下一页 →', 'Next →'));
               ?>
             </nav>
           <?php endif; ?>
@@ -1379,7 +1406,7 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
 
         <p class="panel-hint" style="margin-top:14px">
           清空会把链接的累计点击次数一起归零，否则这一页会出现两套互相矛盾的数字。
-          明细里不用 Cookie：UV 按「IP 哈希」去重，同一出口 IP 算一个人。
+          <?= hp_t('明细里不用 Cookie：UV 按「IP 哈希」去重，同一出口 IP 算一个人。', 'Details use no cookies: visitors are de-duplicated by a hash of their IP, so one outbound IP counts as one person.') ?>
         </p>
       </section>
 
@@ -1426,7 +1453,7 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
                 <td class="tbl-time" data-label="注册时间"><?= h($u['created_at'] !== '' ? $u['created_at'] : '—') ?></td>
                 <td class="tbl-time" data-label="最后使用"><?= h($u['last_login'] !== '' ? $u['last_login'] : '从未登录') ?></td>
                 <td data-label="自建链接"><?= (int)$u['link_cnt'] ?> 条</td>
-                <td data-label="占用行数"><?= $rows ?> 行</td>
+                <td data-label="占用行数"><?= hp_t('%d 行', '%d rows', $rows) ?></td>
                 <td data-label="数据大小"><?= h($size) ?></td>
                 <td data-label="操作">
                   <?php if ($isAdminUser && (int)$u['id'] !== $meUid): ?>
@@ -1537,7 +1564,7 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
             <p class="sw-desc" id="capModeDesc">
               <?= setting('login_captcha', '1') === '1' ? '已开启：第一次输错密码后出现验证码' : '已关闭：输错多少次都只提示密码错误' ?>
               <?php if (!function_exists('imagecreatetruecolor')): ?>
-                <br>⚠ 当前 PHP 没有 GD 扩展，验证码图片生成不出来 —— 这个开关即使打开也不会生效，登录时不会要求验证码。装好 gd 后自动恢复。
+                <br>⚠ <?= hp_t('当前 PHP 没有 GD 扩展，验证码图片生成不出来 —— 这个开关即使打开也不会生效，登录时不会要求验证码。装好 gd 后自动恢复。', 'This PHP build lacks the GD extension, so captcha images cannot be drawn. The switch has no effect and sign-in will not ask for a code. It recovers once gd is installed.') ?>
               <?php endif; ?>
             </p>
           </div>
@@ -1561,7 +1588,7 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
         ?>
         <h3 class="acl-sub">当前锁定</h3>
         <?php if (!$lockRows): ?>
-          <p class="acl-empty">没有 IP 或账号处于锁定状态。</p>
+          <p class="acl-empty"><?= hp_t('没有 IP 或账号处于锁定状态。', 'No IP or account is locked.') ?></p>
         <?php else: ?>
           <ul class="acl-list acl-list--lock">
             <?php foreach ($lockRows as $r): ?>
@@ -1676,7 +1703,7 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
         <div class="geo-stat">
           <div class="geo-cell">
             <span class="geo-num"><?= $gSeg ? number_format($gSeg) : '—' ?></span>
-            <span class="geo-lab">IP 段<?= $gCover ? ' · 覆盖 ' . number_format($gCover) . ' 国' : '' ?></span>
+            <span class="geo-lab">IP 段<?= $gCover ? hp_t(' · 覆盖 %s 国', ' · %s countries', number_format($gCover)) : '' ?></span>
           </div>
           <div class="geo-cell">
             <span class="geo-num"><?= $gCity ? number_format($gCity) : '—' ?></span>
@@ -1694,7 +1721,7 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
 
         <?php if (!$gOk): ?>
           <p class="panel-hint panel-hint--warn">
-            地理库还没导入。现在开启访问控制的话，所有访客都会被算作「未知地区」。
+            <?= hp_t('地理库还没导入。现在开启访问控制的话，所有访客都会被算作「未知地区」。', 'No geo database yet. If you switch access control on now, every visitor counts as “unknown region”.') ?>
           </p>
         <?php endif; ?>
 
@@ -1886,18 +1913,18 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
         </div>
 
         <ul class="adm-tips">
-          <li>「补抓缺失图标」一次最多处理 12 条，可反复点——慢是因为要逐个访问对方站点，不是本站的问题。抓取到的位图会自动压成 WebP（体积约降 80%），优化前留下的旧 png/ico 也会顺带一并转换，无需单独操作。</li>
-          <li>「清理无主文件」只删没有任何链接在用的图；删完会把对应链接的图标重置为自动识别，不会留下破图空框。</li>
-          <li>清空缓存<strong>不会</strong>删掉链接本身，下次打开主页会自动重新抓取，只是第一次会慢一点。</li>
+          <li><?= hp_t('「补抓缺失图标」一次最多处理 12 条，可反复点——慢是因为要逐个访问对方站点，不是本站的问题。抓取到的位图会自动压成 WebP（体积约降 80%），优化前留下的旧 png/ico 也会顺带一并转换，无需单独操作。', '“Fill missing icons” handles 12 at a time, so click it repeatedly — it is slow because each site is visited in turn, not because of this app. Bitmaps are converted to WebP (about 80% smaller); older png/ico files are converted too, with nothing extra to do.') ?></li>
+          <li><?= hp_t('「清理无主文件」只删没有任何链接在用的图；删完会把对应链接的图标重置为自动识别，不会留下破图空框。', '“Remove orphan files” deletes only images no link uses, and resets those links to automatic detection — no broken frames left behind.') ?></li>
+          <li><?= hp_t('清空缓存<strong>不会</strong>删掉链接本身，下次打开主页会自动重新抓取，只是第一次会慢一点。', 'Clearing the cache does <strong>not</strong> delete the links themselves. The next visit to the home page fetches them again — the first load is just a little slower.') ?></li>
         </ul>
       </section>
 
       <section class="adm-panel">
         <h2 class="panel-title">部署提醒</h2>
         <ul class="adm-tips">
-          <li>装完后删掉 <code>install.php</code>，并确保 <code>inc/config.php</code> 不在 Web 可读路径下（本方案已在 <code>inc/</code> 内，Apache 请加 <code>Require all denied</code>，Nginx 请 <code>location ^~ /inc/ { deny all; }</code>）。</li>
-          <li><code>data/</code> 目录需要 PHP 可写（图标缓存与数据库都在这）。<strong>尤其要挡住 <code>data/home.db</code> 被直接下载</strong>，否则等于数据库全裸。</li>
-          <li>生产环境把 <code>inc/config.php</code> 里的 <code>debug</code> 改为 <code>false</code>，避免报错泄露路径。</li>
+          <li><?= hp_t('装完后删掉 <code>install.php</code>，并确保 <code>inc/config.php</code> 不在 Web 可读路径下（本方案已在 <code>inc/</code> 内，Apache 请加 <code>Require all denied</code>，Nginx 请 <code>location ^~ /inc/ { deny all; }</code>）。', 'Delete <code>install.php</code> after installing, and make sure <code>inc/config.php</code> cannot be read over the Web (it already sits inside <code>inc/</code>; on Apache add <code>Require all denied</code>, on Nginx add <code>location ^~ /inc/ { deny all; }</code>).') ?></li>
+          <li><?= hp_t('<code>data/</code> 目录需要 PHP 可写（图标缓存与数据库都在这）。<strong>尤其要挡住 <code>data/home.db</code> 被直接下载</strong>，否则等于数据库全裸。', 'The <code>data/</code> directory must be writable by PHP (the icon cache and the database live there). <strong>Above all, block direct downloads of <code>data/home.db</code></strong> — otherwise the database is wide open.') ?></li>
+          <li><?= hp_t('生产环境把 <code>inc/config.php</code> 里的 <code>debug</code> 改为 <code>false</code>，避免报错泄露路径。', 'In production set <code>debug</code> to <code>false</code> in <code>inc/config.php</code>, so error messages stop leaking paths.') ?></li>
         </ul>
       </section>
 
@@ -1918,9 +1945,9 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
           foreach ($checks as [$label, $ok, $why]): ?>
             <li class="<?= $ok ? 'is-ok' : 'is-bad' ?>">
               <span class="check-dot" aria-hidden="true"></span>
-              <span class="check-label"><?= h($label) ?></span>
+              <span class="check-label"><?= $label /* 静态文案，不经 h()：走 h() 会被当成用户数据保护起来，英文界面就不翻了 */ ?></span>
               <span class="check-state"><?= $ok ? '正常' : '异常' ?></span>
-              <?php if (!$ok): ?><span class="check-why"><?= h($why) ?></span><?php endif; ?>
+              <?php if (!$ok): ?><span class="check-why"><?= $why ?></span><?php endif; ?>
             </li>
           <?php endforeach; ?>
         </ul>
@@ -1944,7 +1971,7 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
           <article class="log-item<?= $i === 0 ? ' is-latest' : '' ?>">
             <header class="log-head">
               <h2 class="log-ver"><?= h($rel['ver']) ?></h2>
-              <?php if ($i === 0): ?><span class="log-tag">当前</span><?php endif; ?>
+              <?php if ($i === 0): ?><span class="log-tag"><?= hp_t('当前', 'Current') ?></span><?php endif; ?>
               <time class="log-date"><?= h($rel['date']) ?></time>
             </header>
             <?php if (!empty($rel['lead'])): ?>
@@ -2019,6 +2046,148 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
       </form>
 
     <?php elseif ($tab === 'help'): ?>
+    <?php /* 这一页整页是长句散文，逐词替换会翻出「Press Ctrl+E Presshold any card」
+             这种夹生英文。所以英文直接另写一份：同一套 class，同一套结构，
+             只有文字是英文。中文那份一字不改，作者继续按中文维护。 */ ?>
+    <?php if (hp_i18n_is_en()): ?>
+      <header class="adm-head">
+        <div>
+          <h1 class="adm-title">Guide</h1>
+          <p class="adm-sub">From your very first visit to recovering a broken edit — it is all on this page.</p>
+        </div>
+      </header>
+
+      <nav class="help-toc" aria-label="On this page">
+        <a href="#h-start">Getting started</a>
+        <a href="#h-keys">Shortcuts</a>
+        <a href="#h-edit">Editing on the page</a>
+        <a href="#h-acl">Access control</a>
+        <a href="#h-icon">Icon cache</a>
+        <a href="#h-backup">Backup and restore</a>
+        <a href="#h-faq">FAQ</a>
+      </nav>
+
+      <section class="adm-panel" id="h-start">
+        <h2 class="panel-title">Getting started</h2>
+        <ol class="help-steps">
+          <li>
+            <strong>Add your first link</strong>
+            <p>Go to the home page and press <kbd>Ctrl</kbd>+<kbd>V</kbd> to paste any URL. The title and icon are detected for you — no need to click “Add” first.</p>
+          </li>
+          <li>
+            <strong>Reorder</strong>
+            <p>Press <kbd>Ctrl</kbd>+<kbd>E</kbd> to enter edit mode, then <strong>hold any card and drag it</strong>; release to save. On a phone, hold for about 0.3 s first.</p>
+          </li>
+          <li>
+            <strong>Change the look</strong>
+            <p>The top-right of the home page switches layout (Cards / Rows / Compact / Icons) and theme. Nothing there touches your data.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="adm-panel" id="h-keys">
+        <h2 class="panel-title">Shortcuts</h2>
+        <p class="panel-hint">They work anywhere on the home page. Typing in a field does not trigger them — <kbd>Enter</kbd> and <kbd>Esc</kbd> are the only exceptions.</p>
+        <div class="help-keys">
+          <table>
+            <thead><tr><th>Keys</th><th>Action</th></tr></thead>
+            <tbody>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>Paste a URL and create a new link</td></tr>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd> / <kbd>Ctrl</kbd>+<kbd>L</kbd></td><td>Jump to the search box</td></tr>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Toggle edit mode</td></tr>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save the current edit</td></tr>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Undo the last step (move / drag-sort / delete / edit)</td></tr>
+              <tr><td><kbd>Esc</kbd></td><td>Close the open dialog, or cancel the edit</td></tr>
+              <tr><td><kbd>Enter</kbd></td><td>In a form, go to the next field; the last one saves</td></tr>
+              <tr><td><kbd>Alt</kbd>+<kbd>↑</kbd> / <kbd>↓</kbd></td><td>Move the selected link up / down one place</td></tr>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>/</kbd> or <kbd>?</kbd></td><td>Open the shortcuts panel</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="adm-panel" id="h-edit">
+        <h2 class="panel-title">Editing on the page</h2>
+        <p class="panel-hint">
+          Edit mode is <strong>one master switch</strong>: turn it on and the whole page becomes editable, then click a card to change it in place.
+          While it is off there are no extra buttons on the cards and hovering does not sprout a row of icons — the home page is for looking at, not managing.
+        </p>
+        <ul class="adm-tips">
+          <li>Enter edit mode with the pencil in the top bar, or <kbd>Ctrl</kbd>+<kbd>E</kbd>. Signed-in users only.</li>
+          <li><strong>Drag to reorder</strong>: hold anywhere and move past 6px to start dragging; less than 6px counts as a click and opens the edit form. The six-dot handle in the top-left drags instantly.</li>
+          <li>On phones and tablets, hold for about 0.3 s to start dragging. If your finger slides while waiting it counts as scrolling and the drag is cancelled — so scrolling and dragging never fight.</li>
+          <li>Dragging sideways within a row works too, so the icon grid lets you move right.</li>
+          <li>Click the card itself to open the form: title / URL / note / group / visibility.</li>
+          <li>Delete sits at the bottom-left of the editor, and <kbd>Ctrl</kbd>+<kbd>Z</kbd> still brings it back.</li>
+          <li>Drag-sorting can be undone the same way; several drags unwind one at a time.</li>
+          <li>Leaving edit mode with unsaved changes asks first — nothing is silently discarded.</li>
+        </ul>
+      </section>
+
+      <section class="adm-panel" id="h-acl">
+        <h2 class="panel-title">Access control</h2>
+        <p class="panel-hint">
+          Allow or block visitors by the country their IP belongs to. Everything is decided locally in SQLite, with no external lookup.
+          The trade-off is that you must import a geo database first — otherwise every IP resolves to “unknown”.
+        </p>
+        <ul class="adm-tips">
+          <li>Blocklist: listed countries are refused. Allowlist: only listed countries get in. Do not mix the two.</li>
+          <li>“Unknown” has its own switch. It allows by default — better to let one through than to lock yourself out.</li>
+          <li>A signed-in admin is <strong>always allowed</strong>, even with a broken rule.</li>
+          <li>The country database is about 5 MB and imports in seconds; the full one is about 90 MB and takes a minute or two before cities and carriers show up.</li>
+          <li>Visits recorded before the import can be filled in later with “Backfill now” on the analytics page.</li>
+        </ul>
+      </section>
+
+      <section class="adm-panel" id="h-icon">
+        <h2 class="panel-title">Icon cache</h2>
+        <p class="panel-hint">
+          Each site's favicon is fetched once and stored in <code>data/icons/</code>; the home page then reads a local file.
+          What this saves is dozens of outbound requests — a bigger first-paint win than any CSS tweak.
+        </p>
+        <ul class="adm-tips">
+          <li>The filename carries the domain plus a short hash of the source URL, so several icons for one site never overwrite each other.</li>
+          <li>Bitmaps are normalised to 128px — sharp enough, small enough.</li>
+          <li>If a cached file goes missing nothing breaks: it falls back to a coloured letter block and the link still works.</li>
+          <li>“Clean orphaned files” deletes only images no link refers to, and resets those links to automatic detection.</li>
+        </ul>
+      </section>
+
+      <section class="adm-panel" id="h-backup">
+        <h2 class="panel-title">Backup and restore</h2>
+        <p class="panel-hint">
+          Keep three things apart: <strong>data</strong>, <strong>code</strong> and <strong>config</strong>.
+          Backups cover data, the release zip covers code, and config goes in neither.
+        </p>
+        <ul class="adm-tips">
+          <li><strong>Data</strong>: “Download JSON backup” on the security page, or copy <code>data/home.db</code> directly (stop the server first).</li>
+          <li><strong>Code</strong>: keep the current zip — it is the cleanest code backup, and it doubles as the recovery package.</li>
+          <li><strong>Config</strong>: <code>inc/config.php</code> holds the admin password hash. Copy it somewhere safe on its own.</li>
+          <li><strong>Start over</strong>: delete <code>inc/config.php</code> and <code>data/home.db*</code>, then open <code>/install.php</code>.</li>
+          <li><strong>After a bad upgrade</strong>: “Snapshots and rollback” on the upgrade page restores config and database; upload the older zip for the code.</li>
+        </ul>
+      </section>
+
+      <section class="adm-panel" id="h-faq">
+        <h2 class="panel-title">FAQ</h2>
+        <dl class="help-faq">
+          <dt>I added a link but the icon is just a letter block.</dt>
+          <dd>Their favicon could not be fetched (the site has none, it is unreachable, or it blocks hotlinking). Open the Links page and set an icon URL by hand, or leave the colour block — honestly, the block is easier to spot.</dd>
+
+          <dt>The home page will not open — did I break access control?</dt>
+          <dd>Sign in from another machine that is not blocked and switch access control off, or set <code>acl_mode</code> to <code>off</code> in the <code>settings</code> table. A signed-in admin is never blocked, so as long as you can sign in you can get back in.</dd>
+
+          <dt>The login page suddenly wants a captcha — am I under attack?</dt>
+          <dd>Not necessarily. One wrong attempt is enough to trigger it, and your own typo counts. Five failures in a row lock sign-in for 15 minutes; the security page shows the current lock state and can clear it.</dd>
+
+          <dt>The layout broke after an upgrade.</dt>
+          <dd>Almost always cached CSS. Asset versions follow the release, so a normal reload fixes it; if not, try <kbd>Ctrl</kbd>+<kbd>F5</kbd>.</dd>
+
+          <dt>Can I run it on another port, or in a subdirectory?</dt>
+          <dd>Yes. No absolute paths are hard-coded — everything is based on <code>__DIR__</code>. In a subdirectory, change <code>RewriteBase</code> in <code>.htaccess</code> to match.</dd>
+        </dl>
+      </section>
+    <?php else: ?>
       <header class="adm-head">
         <div>
           <h1 class="adm-title">使用说明</h1>
@@ -2063,7 +2232,7 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
             <tbody>
               <tr><td><kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>粘贴网址，直接建一条新链接</td></tr>
               <tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd> / <kbd>Ctrl</kbd>+<kbd>L</kbd></td><td>跳到搜索框</td></tr>
-              <tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>开 / 关编辑模式</td></tr>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>开关编辑模式</td></tr>
               <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>保存当前编辑</td></tr>
               <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>撤销上一步（移动 / 拖动排序 / 删除 / 修改）</td></tr>
               <tr><td><kbd>Esc</kbd></td><td>关掉当前浮层，或取消当前编辑</td></tr>
@@ -2156,12 +2325,13 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
           <dd>能。代码里没有写死绝对路径，全部基于 <code>__DIR__</code>。放子目录时 <code>.htaccess</code> 里的 <code>RewriteBase</code> 要跟着改。</dd>
         </dl>
       </section>
+    <?php endif; /* 使用说明：中文 / 英文两份 */ ?>
     <?php endif; ?>
 
   </main>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-<script src="assets/admin.js?v=34" defer></script>
+<script src="js-i18n.php?f=admin&v=35&l=<?= hp_lang() ?>" defer></script>
 </body>
 </html>

@@ -749,11 +749,36 @@ function hp_seed_links(): array
 );
 }
 
-function hp_seed_apply(PDO $pdo): array
+function hp_seed_apply(PDO $pdo, string $lang = 'zh'): array
 {
     if ((int)$pdo->query('SELECT COUNT(*) FROM links')->fetchColumn() > 0) {
         return ['groups' => 0, 'links' => 0, 'skipped' => true];
     }
+
+    /* 英文安装时把分组名换成英文 —— 分组名是「界面骨架」的一部分，
+       中文用户看到「常用 / 影音」，英文用户该看到 Favorites / Media。
+       链接标题是各站点自己的品牌名，不译。
+       注意 idOf 的键仍是中文原名：下面的 links 靠 'g' 字段（也是中文名）
+       关到分组上，改键会让整组链接失配。 */
+    $groupName = static function (string $zh) use ($lang): string {
+        if ($lang !== 'en') {
+            return $zh;
+        }
+        static $map = [
+            '常用'     => 'Favorites',
+            '影音'     => 'Media',
+            '云服务'   => 'Cloud',
+            '论坛'     => 'Forums',
+            '资讯'     => 'News',
+            'AI 工具'  => 'AI Tools',
+            '开发'     => 'Development',
+            '游戏'     => 'Games',
+            '生活'     => 'Lifestyle',
+            '效率'     => 'Productivity',
+            '小说'     => 'Reading',
+        ];
+        return $map[$zh] ?? $zh;
+    };
 
     $now = date('Y-m-d H:i:s');
     $pdo->beginTransaction();
@@ -761,7 +786,7 @@ function hp_seed_apply(PDO $pdo): array
         $gSt = $pdo->prepare('INSERT INTO groups(name, icon, sort, user_id, created_at) VALUES(?, ?, ?, 0, ?)');
         $idOf = [];
         foreach (hp_seed_groups() as $g) {
-            $gSt->execute([$g['name'], (string)$g['icon'], (int)$g['sort'], $now]);
+            $gSt->execute([$groupName((string)$g['name']), (string)$g['icon'], (int)$g['sort'], $now]);
             $idOf[$g['name']] = (int)$pdo->lastInsertId();
         }
 

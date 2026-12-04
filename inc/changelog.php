@@ -19,6 +19,13 @@ if (!defined('HP_ROOT')) { http_response_code(404); exit; } // 入口守卫：�
  */
 function hp_changelog(): array
 {
+    /* 英文界面：当前版本给完整的英文说明，更早的版本只留版本号与日期 ——
+       那些条目写的是逐版的中文修订细节，逐句机翻成英文反而更难读。
+       等英文用户多起来，再一版一版往上补。 */
+    if (function_exists('hp_lang') && hp_lang() === 'en') {
+        return hp_changelog_en();
+    }
+
     /* V1.0.0 起，这里只放「这一版是什么」。之前的内部迭代记录已全部清空 ——
        对外只有一个起点，用户打开更新日志应该看到产品说明，而不是一串
        自己没参与过的修订历史。以后每发一版，在最前面加一条即可。 */
@@ -502,6 +509,64 @@ function hp_changelog(): array
                     ],
                 ],
             ],
+        ],
+    ];
+}
+
+/**
+ * 英文版更新日志：当前版本全文，更早的版本只留一行说明。
+ * @return array<int, array{ver:string, date:string, lead:string, sections:array}>
+ */
+function hp_changelog_en(): array
+{
+    return [
+        [
+            'ver'  => 'V1.2.4',
+            'date' => '2026-12-02',
+            'lead' => 'This release makes the interface easier on the eyes: the Workbench theme no longer glares, cards line up with Atlas, and the search button becomes a folded return arrow. Follow system turns into a checkbox that pairs with any theme, and an eye button in the admin makes each link visibility obvious.',
+            'sections' => [
+                [
+                    'title' => 'Home page',
+                    'items' => [
+                        'The button to the right of the search box is now a <strong>folded return arrow</strong> (down, then left) — longer, with a tighter fold, so it reads like pressing Enter.',
+                        'Follow system is no longer a separate theme but a <strong>checkbox at the bottom of the theme menu</strong>, so it pairs with Atlas or Workbench in either tone. When the system flips between light and dark, your chosen theme switches to its matching tone; unticking it returns you to the version you picked by hand.',
+                    ],
+                ],
+                [
+                    'title' => 'Workbench theme',
+                    'items' => [
+                        'The light palette dropped one step in brightness: page background, sidebar and cards are now a soft light grey. Long sessions are easier, and the layering still reads the same.',
+                        'Link cards are aligned with Atlas at <strong>84px</strong>, with title and description truncated to one line. The sidebar collapse button now sits on the same row as the group label, as a pale double arrow, instead of dropping to its own line.',
+                    ],
+                ],
+                [
+                    'title' => 'Admin',
+                    'items' => [
+                        'The click badge in the right-hand column of Links now has a fixed width, so single- and double-digit rows line up and no longer push the visibility switch around.',
+                        'The visibility slider is now an <strong>eye button</strong>: open eye for public, struck-through eye for private, one click to switch. Hit area and tooltip were updated to match.',
+                    ],
+                ],
+                [
+                    'title' => 'Setup and docs',
+                    'items' => [
+                        'New preset group <strong>Forums</strong>; the default library is now 11 groups and 73 sites.',
+                        'The deployment notes now cover optional server-side speed-ups: HTTP/2, HTTP/3, OCSP stapling and long-lived static caching. They also note that <code>reuseport</code> may appear only once per site, so a panel toggle plus a manual entry does not stop nginx from loading.',
+                    ],
+                ],
+                [
+                    'title' => 'How to upgrade',
+                    'items' => [
+                        'Download this release and overwrite the files of the same name in place. Do not overwrite <code>inc/config.php</code> or <code>data/</code>.',
+                        'After upgrading, press <kbd>Ctrl</kbd> + <kbd>F5</kbd> once so the browser drops the old JS/CSS cache.',
+                    ],
+                ],
+            ],
+        ],
+        [
+            'ver'  => 'V1.2.3 → V1.0.0',
+            'date' => '2026-11-21 → 2026-11-15',
+            'lead' => 'Release notes for older versions are kept in Chinese, the language the project is written in. They are still in the repository in this file if you want the details; the numbers above are the dates each version shipped.',
+            'sections' => [],
         ],
     ];
 }

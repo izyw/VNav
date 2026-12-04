@@ -36,6 +36,8 @@ if (!defined('HP_ROOT')) { http_response_code(404); exit; } // 入口守卫：�
  */
 function hp_engines(): array
 {
+    /* 中文名用 hp_t() 直接给英文，不走 inc/lang/en.php 的词典：
+       「百度」也是用户书签标题里常见的词，词典替换会把它一起改写。 */
     return [
         'bing' => [
             'label' => 'Bing',
@@ -52,7 +54,7 @@ function hp_engines(): array
             'param' => 'q',
         ],
         'baidu' => [
-            'label' => '百度',
+            'label' => hp_t('百度', 'Baidu'),
             'short' => '百',
             'logo'  => 'assets/engines/baidu.svg',
             'url'   => 'https://www.baidu.com/s?wd=',
@@ -66,14 +68,14 @@ function hp_engines(): array
             'param' => 'q',
         ],
         'sogou' => [
-            'label' => '搜狗',
+            'label' => hp_t('搜狗', 'Sogou'),
             'short' => '搜',
             'logo'  => 'assets/engines/sogou.svg',
             'url'   => 'https://www.sogou.com/web?query=',
             'param' => 'query',
         ],
         'so360' => [
-            'label' => '360 搜索',
+            'label' => hp_t('360 搜索', '360 Search'),
             'short' => '3',
             'logo'  => 'assets/engines/so360.png',
             'url'   => 'https://www.so.com/s?q=',

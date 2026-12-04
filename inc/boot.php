@@ -63,6 +63,9 @@ require_once __DIR__ . '/accounts.php';
 require_once __DIR__ . '/compress.php';
 // 搜索引擎清单（hp_engines / hp_engine_safe）—— 顶栏搜索与后台共用
 require_once __DIR__ . '/engines.php';
+/* 界面语言（hp_lang / hp_i18n_start / hp_t）—— 所有入口都要，
+   放在最前面：后面很多函数会用 hp_t() 拼双语句子。 */
+require_once __DIR__ . '/i18n.php';
 
 if (!empty($CONFIG['debug'])) {
     error_reporting(E_ALL);
@@ -174,7 +177,12 @@ function hp_db_bootstrap(PDO $pdo): void
 // ---------- 小工具 ----------
 function h(?string $s): string
 {
-    return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $out = htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    // 英文界面下顺手登记一次：这是用户自己的数据，整页翻译时不许动它
+    if (function_exists('hp_i18n_data_mark')) {
+        hp_i18n_data_mark($out);
+    }
+    return $out;
 }
 
 function now(): string
@@ -259,7 +267,9 @@ function json_out(array $data, int $code = 200): never
 {
     http_response_code($code);
     header('Content-Type: application/json; charset=utf-8');
-    echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    /* 英文界面下只翻给人看的提示字段（见 hp_i18n_json）。
+       数据字段一律不动 —— 导出接口吐的是整库内容，翻了备份就废了。 */
+    echo json_encode(hp_i18n_json($data), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }
 

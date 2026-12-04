@@ -78,6 +78,8 @@ if (!$__acl['allow']) {
    <?php if ($__isAdmin): ?> 不成立会留下成片的空格 —— 实测占首页
    原始体积的一半。只对首页开，api.php 的 JSON 绝不能走这条路。 */
 hp_compress_start(6, true);
+/* 英文界面：整页译文在这一层完成（必须在压缩之后开，见 inc/i18n.php） */
+hp_i18n_start();
 
 // 只接受白名单值：数据库里若是历史遗留的脏值，直接回退默认，
 // 否则 html[data-theme='...'] 匹配不到任何规则，整站变量全空（白屏）。
@@ -214,7 +216,7 @@ $skins   = hp_skins();
 hp_log_visit(false, '/');
 ?>
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="<?= h($theme) ?>" data-theme-base="<?= h($theme) ?>" data-theme-follow="<?= $themeFollow ? '1' : '0' ?>" data-accent="<?= h($accent) ?>" data-layout="<?= h($layout) ?>"<?= $useNav ? ' data-gnav="' . h($groupnav) . '"' : '' ?>>
+<html lang="<?= hp_lang_attr() ?>" data-theme="<?= h($theme) ?>" data-theme-base="<?= h($theme) ?>" data-theme-follow="<?= $themeFollow ? '1' : '0' ?>" data-accent="<?= h($accent) ?>" data-layout="<?= h($layout) ?>"<?= $useNav ? ' data-gnav="' . h($groupnav) . '"' : '' ?>>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -247,14 +249,14 @@ hp_log_visit(false, '/');
          两套全下等于每次白费一套（gzip 后 13~30KB）。
          切到另一系时，ui.js 会动态补载对应 CSS（见下方 data-skin-css）。 */ ?>
 <?php $__skinCss = str_starts_with($theme, 'frame') ? 'frame' : 'atlas'; ?>
-<link rel="stylesheet" href="assets/skin-<?= $__skinCss ?>.css?v=<?= $__skinCss === 'frame' ? '63' : '64' ?>" data-skin-css="<?= $__skinCss ?>">
+<link rel="stylesheet" href="assets/skin-<?= $__skinCss ?>.css?v=<?= $__skinCss === 'frame' ? '72' : '67' ?>" data-skin-css="<?= $__skinCss ?>">
 <script>
 /* 记录当前已加载的皮肤系，供切换时判断是否要补载另一套。
    放在 body 之前，ui.js 执行时已可用。 */
 window.__VNAV_SKIN_CSS = <?= json_encode($__skinCss) ?>;
 window.__VNAV_SKIN_HREF = {
-  atlas: 'assets/skin-atlas.css?v=64',
-  frame: 'assets/skin-frame.css?v=63'
+  atlas: 'assets/skin-atlas.css?v=67',
+  frame: 'assets/skin-frame.css?v=72'
 };
 </script>
 <?php /* 登录态要判断 localStorage 里那份「67 条链接、9 个分组」究竟是不是
@@ -309,9 +311,11 @@ if ($__isAdmin) {
        全部变成页面文本。JSON_UNESCAPED_SLASHES 会把 / 原样输出，单靠它挡不住。
        ⚠ 连注释里都不许写出那个字面量：浏览器先按 HTML 解析 script 内容，
        JS 注释对它没有约束力 —— 2026-11-18 首页顶部那段乱码就是这么来的。 */
-    urls: <?= json_encode(array_column($__defLinks, 'url'), JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
-    titles: <?= json_encode(array_column($__defLinks, 'title'), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
-    groups: <?= json_encode(array_column($__defGroups, 'name'), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>
+    /* 三行都用 hp_i18n_hold() 包住：这里是用户的书签标题与分组名，
+       英文界面整页翻译时必须原样留着，否则页面上的标题和这段数据对不上。 */
+    urls: <?= hp_i18n_hold((string)json_encode(array_column($__defLinks, 'url'), JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)) ?>,
+    titles: <?= hp_i18n_hold((string)json_encode(array_column($__defLinks, 'title'), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)) ?>,
+    groups: <?= hp_i18n_hold((string)json_encode(array_column($__defGroups, 'name'), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)) ?>
   };
   try {
     /* 改名迁移：存储键从 vlinks.* 换成 vnav.*。
@@ -1300,9 +1304,9 @@ if ($__isAdmin) {
 <!-- 顺序：guest.js 先按本地数据重建侧栏/主区，ui.js 和 app.js 再绑事件。
      反过来的话 ui.js 缓存的 .gnav-item 引用会在重建后失效，
      分组高亮和点击滚动全部失灵（实测坑）。三个都 defer，按文档顺序执行。 -->
-<script src="assets/guest.js?v=57" defer></script>
-<script src="assets/ui.js?v=54" defer></script>
-<script src="assets/app.js?v=56" defer></script>
+<script src="js-i18n.php?f=guest&v=57&l=<?= hp_lang() ?>" defer></script>
+<script src="js-i18n.php?f=ui&v=55&l=<?= hp_lang() ?>" defer></script>
+<script src="js-i18n.php?f=app&v=56&l=<?= hp_lang() ?>" defer></script>
 
 </body>
 </html>

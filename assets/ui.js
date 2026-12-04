@@ -721,7 +721,10 @@
       if (mCurrent) mCurrent.textContent = (on.querySelector('.gnav-name')?.textContent || '分组').trim();
       if (mCount) {
         const c = (on.querySelector('.gnav-count')?.textContent || '').trim();
-        mCount.textContent = c ? c + ' 个' : '';
+        /* 中文「12 个」在英文界面里只留数字就够 —— 这里拼的是数字和量词，
+           词典替换不了半句，所以按 <html lang> 直接分叉。 */
+        const isEn = (document.documentElement.lang || '').toLowerCase().startsWith('en');
+        mCount.textContent = c ? (isEn ? c : c + ' 个') : '';
       }
       /* 折叠条左侧那条竖条跟着当前分组变色。--gt-h 直接取自侧栏那一项，
          不在这里另算一遍色相 —— 色相表在 PHP 里，JS 再存一份迟早会漂移。 */

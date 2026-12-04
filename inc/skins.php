@@ -33,6 +33,37 @@ if (!defined('HP_ROOT')) { http_response_code(404); exit; } // 入口守卫：�
  */
 function hp_skins(): array
 {
+    /* 英文界面直接返回英文，不走词典 —— 「工作台」这类词也会出现在用户的
+       书签标题里，逐词替换会连数据一起改掉。 */
+    if (function_exists('hp_lang') && hp_lang() === 'en') {
+        return [
+            'atlas' => [
+                'label' => 'Atlas',
+                'hint'  => 'Light · soft white, rounded corners and air',
+                'tone'  => 'light',
+                'svg'   => '<rect x="3" y="3" width="18" height="18" rx="1.5"/><path d="M3 9h18M9 9v12"/>',
+            ],
+            'atlas-dark' => [
+                'label' => 'Atlas Dark',
+                'hint'  => 'Dark · deep graphite, same layers',
+                'tone'  => 'dark',
+                'svg'   => '<rect x="3" y="3" width="18" height="18" rx="1.5"/><path d="M3 9h18M9 9v12"/><path d="M3.6 3.6h5.2v5.2H3.6z" fill="currentColor" stroke="none"/>',
+            ],
+            'frame' => [
+                'label' => 'Workbench',
+                'hint'  => 'Frame · one whole app, three panes side by side',
+                'tone'  => 'light',
+                'svg'   => '<rect x="2.5" y="4" width="19" height="16" rx="2.4"/><path d="M2.5 9h19M8.5 9v11"/>',
+            ],
+            'frame-dark' => [
+                'label' => 'Workbench Dark',
+                'hint'  => 'Dark · dark window, same skeleton',
+                'tone'  => 'dark',
+                'svg'   => '<rect x="2.5" y="4" width="19" height="16" rx="2.4"/><path d="M2.5 9h19M8.5 9v11"/><path d="M3.9 10.2h3.4v8.6H3.9z" fill="currentColor" stroke="none" opacity=".45"/>',
+            ],
+        ];
+    }
+
     return [
         // 亮底：默认。一张被认真排版的纸。
         'atlas' => [

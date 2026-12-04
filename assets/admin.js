@@ -139,8 +139,8 @@
        所以先让用户确认一次。 */
     $('#cloneLibBtn')?.addEventListener('click', async e => {
       const btn = e.currentTarget;
-      if (!confirm('把「网站默认」里的全部分组和链接复制到「我的链接库」？\n\n'
-        + '复制之后两个库各自独立：改一边不会影响另一边，访客始终只看「网站默认」。')) return;
+      if (!confirm('把网站默认库的全部内容复制到我的链接库？\n\n'
+        + '复制之后两个库各自独立：改其中一边不会影响另一边，访客始终只看到网站默认库。')) return;
       const label = btn.textContent;
       btn.disabled = true;
       btn.textContent = '复制中…';
@@ -578,11 +578,19 @@
         open_new_tab: fd.get('open_new_tab') ? '1' : '0',
         stats_on: fd.get('stats_on') ? '1' : '0',
         stats_keep: Number(fd.get('stats_keep') || 90),
+        // 界面语言：服务端据此决定默认语言，同时把本站 cookie 写成同一个值
+        site_lang: fd.get('site_lang') || 'zh',
       };
+      // 语言变了要整页重载才看得到效果（页面是服务端渲的），
+      // 先把「改之前」的值记下来，保存后比对。
+      const langBefore = document.documentElement.lang;
       busy(saveBtn, true, '保存中', '保存外观');
       try {
         await api(payload);
         toast('外观已保存');
+        if (payload.site_lang === 'en' ? !langBefore.startsWith('en') : langBefore.startsWith('en')) {
+          setTimeout(() => location.reload(), 350);
+        }
       } catch (err) { showErr(lookErr, err.message); }
       busy(saveBtn, false, '保存中', '保存外观');
     });
@@ -1340,8 +1348,8 @@
 
       bar.hidden = sel.length === 0;
       countEl.textContent = hiddenSel > 0
-        ? '已选 ' + sel.length + ' 条（其中 ' + hiddenSel + ' 条在当前筛选外）'
-        : '已选 ' + sel.length + ' 条';
+        ? sel.length + ' 条已选（其中 ' + hiddenSel + ' 条在当前筛选外）'
+        : sel.length + ' 条已选';
 
       const visOn = vis.filter(b => b.checked).length;
       allBox.checked = vis.length > 0 && visOn === vis.length;
@@ -1439,7 +1447,7 @@
         const row = b.closest('.adm-group-row');
         return n + (row ? Number(row.dataset.count || 0) : 0);
       }, 0);
-      countEl.textContent = '已选 ' + sel.length + ' 个分组（共 ' + links + ' 条链接）';
+      countEl.textContent = sel.length + ' 个分组已选（共 ' + links + ' 条链接）';
       allBox.checked = sel.length > 0 && sel.length === boxes().length;
       allBox.indeterminate = sel.length > 0 && sel.length < boxes().length;
       rows().forEach(r => {

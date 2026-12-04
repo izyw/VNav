@@ -257,6 +257,26 @@ function hp_group_hue(string $name, string $custom = ''): int
 /** 图标的中文名，给后台选择器做 aria-label 与 title */
 function hp_group_icon_labels(): array
 {
+    /* 英文界面下给英文名。**不能靠 inc/lang/en.php 的词典**：这些词
+       （安全 / 时间 / 文档 / 游戏 …）也是普通词，词典替换会连用户书签标题
+       一起改掉。所以语言在源头上分叉，用户的链接数据一个字节都不碰。 */
+    if (function_exists('hp_lang') && hp_lang() === 'en') {
+        return [
+            'star' => 'Star', 'code' => 'Code', 'pen' => 'Design', 'news' => 'News',
+            'play' => 'Play', 'zap' => 'Bolt', 'ai' => 'AI', 'cloud' => 'Cloud',
+            'book' => 'Book', 'bag' => 'Shopping', 'users' => 'People', 'home' => 'Home',
+            'music' => 'Music', 'game' => 'Game', 'grid' => 'Grid',
+            'wrench' => 'Tools', 'camera' => 'Camera', 'image' => 'Image', 'video' => 'Video',
+            'mail' => 'Mail', 'calendar' => 'Calendar', 'chart' => 'Charts', 'terminal' => 'Terminal',
+            'server' => 'Server', 'db' => 'Database', 'download' => 'Download', 'folder' => 'Folder',
+            'file' => 'Docs', 'lock' => 'Lock', 'shield' => 'Shield', 'bulb' => 'Idea',
+            'rocket' => 'Rocket', 'heart' => 'Favourites', 'bookmark' => 'Bookmark', 'clock' => 'Clock',
+            'search' => 'Search', 'gear' => 'Settings', 'chat' => 'Chat', 'tag' => 'Tag',
+            'link' => 'Link', 'globe' => 'Globe', 'wallet' => 'Wallet', 'gift' => 'Gift',
+            'plane' => 'Travel', 'palette' => 'Palette', 'headphones' => 'Audio', 'mug' => 'Coffee',
+            'leaf' => 'Life', 'pin' => 'Place', 'git' => 'Git', 'keyboard' => 'Keyboard',
+        ];
+    }
     return [
         'star' => '星标', 'code' => '代码', 'pen' => '画笔', 'news' => '资讯',
         'play' => '播放', 'zap' => '闪电', 'ai' => '智能', 'cloud' => '云',
