@@ -324,7 +324,7 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
 <link rel="stylesheet" href="assets/app.css?v=48">
 <link rel="stylesheet" href="assets/skin-atlas.css?v=56">
 <link rel="stylesheet" href="assets/skin-frame.css?v=54">
-<link rel="stylesheet" href="assets/admin.css?v=60">
+<link rel="stylesheet" href="assets/admin.css?v=61">
 </head>
 <body class="adm-body">
 
@@ -785,7 +785,7 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
               </label>
               <button type="button" class="gicon-btn<?= $gIcon === '' ? ' is-auto' : '' ?>"
                       data-gact="icon" data-icon="<?= h($gIcon) ?>"
-                      title="选择图标" aria-label="选择「<?= h($g['name']) ?>」的图标">
+                      title="选择图标" aria-label="<?= hp_t('选择「%s」的图标', 'Pick an icon for “%s”', h($g['name'])) ?>">
                 <?= $gMarkup ?>
               </button>
               <input class="f-input f-input-tight" value="<?= h($g['name']) ?>" maxlength="24" aria-label="分组名">
@@ -797,11 +797,11 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
                        箭头则是点一下动一格，十来个分组也够用。 */ ?>
               <span class="adm-sort">
                 <button type="button" class="g-sort" data-gact="up"
-                        aria-label="上移「<?= h($g['name']) ?>」" title="上移">
+                        aria-label="<?= hp_t('上移「%s」', 'Move “%s” up', h($g['name'])) ?>" title="上移">
                   <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
                 </button>
                 <button type="button" class="g-sort" data-gact="down"
-                        aria-label="下移「<?= h($g['name']) ?>」" title="下移">
+                        aria-label="<?= hp_t('下移「%s」', 'Move “%s” down', h($g['name'])) ?>" title="下移">
                   <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
                 </button>
               </span>
@@ -1554,8 +1554,7 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
       <section class="adm-panel">
         <h2 class="panel-title">登录防护</h2>
         <p class="panel-hint">
-          三层递进，越猜越难：默认只要账号密码 → 错一次就加验证码 → 连续错五次锁十五分钟。
-          锁定按 <strong>IP</strong> 和 <strong>账号</strong> 两条线各记一把锁，换 IP 也绕不过账号那一把。
+          <?= hp_t('三层递进，越猜越难：默认只要账号密码 → 错一次就加验证码 → 连续错五次锁十五分钟。锁定按 <strong>IP</strong> 和 <strong>账号</strong> 两条线各记一把锁，换 IP 也绕不过账号那一把。', 'Three escalating layers: username and password by default → a code after one wrong attempt → a 15-minute lock after five. Locks are tracked for <strong>IP</strong> and <strong>username</strong> separately, so a new IP still hits the account lock.') ?>
         </p>
 
         <div class="switch-row switch-row--tight">
@@ -1618,8 +1617,7 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
       <section class="adm-panel">
         <h2 class="panel-title">访问控制</h2>
         <p class="panel-hint">
-          按 IP 归属地放行或拦截。归属地查询全部在本机 SQLite 里完成，不外呼任何第三方接口——
-          代价是得先把地理库导进来，否则所有 IP 都会被判成「未知」。
+          <?= hp_t('按 IP 归属地放行或拦截。归属地查询全部在本机 SQLite 里完成，不外呼任何第三方接口——代价是得先把地理库导进来，否则所有 IP 都会被判成「未知」。', 'Allow or block by IP location. Every lookup runs in the local SQLite database — no third-party API is ever called. The cost is that you must import the geo database first; otherwise every IP is treated as “unknown”.') ?>
         </p>
 
         <div class="acl-master">

@@ -358,6 +358,17 @@ function hp_i18n_start(): void
         }
 
         $buf = hp_i18n_text($buf);
+
+        /* 中文的「」翻成 “ ” 之后，英文词和引号会贴在一起：
+           「回到「未分组」」→「go back to“Ungrouped”」。只在两处补空格 ——
+           左引号前有英文、右引号后有英文；引号内侧不动，否则会变成
+           「“ Ungrouped ”」。 */
+        $buf = preg_replace(
+            '/(?<=[A-Za-z0-9\)])(?=“)|(?<=”)(?=[A-Za-z0-9\(])/u',
+            ' ',
+            $buf
+        ) ?? $buf;
+
         return $hold ? strtr($buf, $hold) : $buf;
     });
 }

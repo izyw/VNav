@@ -88,7 +88,9 @@
   padding-top: 18px;
   border-top: 1px solid var(--line);
 }
-.adm-stat { display: flex; align-items: baseline; gap: 7px; padding-left: 6px; }
+/* nowrap：中文量词「条」一个字宽，英文 links / hidden 要宽得多，
+   侧栏那点宽度会把标签折到第二行。 */
+.adm-stat { display: flex; align-items: baseline; gap: 7px; padding-left: 6px; white-space: nowrap; }
 .adm-stat-n {
   font-family: var(--font-display);
   font-size: 19px;
