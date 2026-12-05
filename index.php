@@ -235,7 +235,7 @@ hp_log_visit(false, '/');
          对 Bricolage 恒为 false —— 这两个字体从没被真正用上。
          @font-face 定义保留（后台等非皮肤页仍可能引用），但只有实际
          用到才会下载，preload 等于每次白下 71KB。 */ ?>
-<link rel="stylesheet" href="assets/app.css?v=60">
+<link rel="stylesheet" href="assets/app.css?v=61">
 <?php /* 主页视觉系统叠在 app.css 之后。app.css 是后台与登录页共用的底座
           （设计令牌 + 按钮 + 表单），不能在上面重写主页样式，否则会连带
           改坏后台。所以主页的推倒重来单独落在 home.css，全部规则挂在
@@ -1334,7 +1334,7 @@ if ($__isAdmin) {
      分组高亮和点击滚动全部失灵（实测坑）。三个都 defer，按文档顺序执行。 -->
 <script src="<?= hp_js_src('guest', '58') ?>" defer></script>
 <script src="<?= hp_js_src('ui', '55') ?>" defer></script>
-<script src="<?= hp_js_src('app', '60') ?>" defer></script>
+<script src="<?= hp_js_src('app', '61') ?>" defer></script>
 
 </body>
 </html>

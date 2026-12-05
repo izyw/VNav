@@ -1493,38 +1493,57 @@ html[data-layout='grid'] .link-edit {
 .paste-many-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  max-height: 260px;
+  gap: 6px;
+  max-height: 300px;
   overflow-y: auto;
   margin-top: 12px;
 }
+/* 一条链接一行：短域名 | 名称 | 分组 | 隐藏 | 移除。
+   浮层只有 440px，行内可用约 396px —— 名称给 flex 余量，其余固定宽，
+   对齐到同一条基线。比原来「网址一行、名称一行、分组一行」省一半高度。 */
 .paste-many-row {
-  padding: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 9px;
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   background: color-mix(in srgb, var(--bg-1) 50%, transparent);
 }
 .paste-many-row.is-invalid { opacity: .55; }
-.pmrow-top { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
 .pmrow-host {
-  flex: 1; min-width: 0; font-size: 12px; color: var(--text-3);
+  flex: 0 0 58px; min-width: 0; font-size: 11.5px; color: var(--text-3);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .pmrow-x {
   appearance: none; border: 0; background: transparent; cursor: pointer;
   color: var(--text-3); font-size: 17px; line-height: 1; padding: 2px 4px;
+  flex: 0 0 auto;
 }
 .pmrow-x:hover { color: #e06b6b; }
-.pmrow-title { width: 100%; margin-bottom: 7px; }
-.pmrow-meta { display: flex; align-items: center; gap: 8px; }
-.pmrow-meta select { flex: 1; min-width: 0; }
+/* 双类选择器：.f-input 在文件后面定义（min-height:46px / width:100% / font-size:16px），
+   单类名压不住，必须提高特异性才能把这一行的输入框压到 38px 并让宽度交给 flex。 */
+.f-input.pmrow-title {
+  flex: 1 1 auto; width: auto; min-width: 0; margin: 0;
+  min-height: 38px; padding: 8px 10px; font-size: 13.5px;
+}
+.f-input.pmrow-group {
+  flex: 0 0 96px; width: 96px; min-width: 0;
+  min-height: 38px; padding: 8px 8px; font-size: 13px;
+}
 .pmrow-eye {
-  appearance: none; border: 1px solid var(--line); border-radius: 8px;
+  appearance: none; border: 1px solid var(--line); border-radius: 9px;
   background: var(--surface-hi); color: var(--text-2); cursor: pointer;
-  width: 34px; height: 34px; display: grid; place-items: center; flex: 0 0 auto;
+  width: 38px; height: 38px; display: grid; place-items: center; flex: 0 0 auto;
 }
 .pmrow-eye.is-on { color: var(--acc); border-color: var(--acc); }
-.pmrow-note { margin: 6px 0 0; font-size: 12px; color: #ffb86b; }
+.pmrow-note { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 12px; color: #ffb86b; }
+/* 窄屏（浮层宽 calc(100vw-32px)）容纳不下五列：隐去域名标识（完整网址仍在
+   title 悬停里），分组收窄，给名称留够输入空间。 */
+@media (max-width: 460px) {
+  .pmrow-host { display: none; }
+  .f-input.pmrow-group { flex-basis: 92px; width: 92px; }
+}
 
 .paste-preview {
   display: flex;

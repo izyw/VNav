@@ -3,7 +3,7 @@
  * 默认链接库与分组库。
  *
  * 这份数据是从正式站（2026-12-05）导出的「网站默认」那一份：11 个分组、
- * 73 条站点。安装时如果 links 表是空的，就灌进去 ——
+ * 74 条站点。安装时如果 links 表是空的，就灌进去 ——
  * 新装的人一打开就有东西可点，而不是面对一个空页面从零加起。
  *
  * 种子**不带图标**。图标是各家站点的 favicon，商标归各站点所有，
@@ -434,17 +434,17 @@ function hp_seed_links(): array
   38 => 
   array (
     'g' => 'AI 工具',
-    'title' => 'Chat Deepseek',
-    'url' => 'https://chat.deepseek.com/',
-    'descr' => '',
+    'title' => 'WorkBuddy - AI Agent 办公新范式',
+    'url' => 'https://www.workbuddy.cn/',
+    'descr' => 'WorkBuddy 是腾讯云代码助手推出的 AI Agent 办公工具，自主规划并交付多模态复杂任务结果，支持多 Agents 并行工作，极致提效。',
     'icon' => '',
     'sort' => 2,
   ),
   39 => 
   array (
     'g' => 'AI 工具',
-    'title' => 'Platform Deepseek',
-    'url' => 'https://platform.deepseek.com/usage',
+    'title' => 'Chat Deepseek',
+    'url' => 'https://chat.deepseek.com/',
     'descr' => '',
     'icon' => '',
     'sort' => 3,
@@ -452,49 +452,58 @@ function hp_seed_links(): array
   40 => 
   array (
     'g' => 'AI 工具',
-    'title' => '即梦AI - 即刻造梦',
-    'url' => 'https://jimeng.jianying.com',
-    'descr' => '即梦AI一站式智能创作平台，即刻造梦。提供AI绘画和AIGC视频创作体验，拥有激发无限创作灵感的社区。让即梦AI开启您的智能创作之旅，探索梦境实现的无限可能！',
+    'title' => 'Platform Deepseek',
+    'url' => 'https://platform.deepseek.com/usage',
+    'descr' => '',
     'icon' => '',
     'sort' => 4,
   ),
   41 => 
   array (
     'g' => 'AI 工具',
-    'title' => 'Kimi AI 官网：K3.1 Pro 上线，编程与智能体任务全面升级',
-    'url' => 'https://www.kimi.com',
-    'descr' => '全新 Kimi K3.1 Pro 正式上线：轻松应对复杂编程项目、构建 3D 模型、开展深度金融研究，以更强大的智能体能力，高效完成更多复杂任务。',
+    'title' => '即梦AI - 即刻造梦',
+    'url' => 'https://jimeng.jianying.com',
+    'descr' => '即梦AI一站式智能创作平台，即刻造梦。提供AI绘画和AIGC视频创作体验，拥有激发无限创作灵感的社区。让即梦AI开启您的智能创作之旅，探索梦境实现的无限可能！',
     'icon' => '',
     'sort' => 5,
   ),
   42 => 
   array (
     'g' => 'AI 工具',
-    'title' => 'Perplexity Ai',
-    'url' => 'https://www.perplexity.ai',
-    'descr' => '带出处的 AI 搜索',
+    'title' => 'Kimi AI 官网：K3.1 Pro 上线，编程与智能体任务全面升级',
+    'url' => 'https://www.kimi.com',
+    'descr' => '全新 Kimi K3.1 Pro 正式上线：轻松应对复杂编程项目、构建 3D 模型、开展深度金融研究，以更强大的智能体能力，高效完成更多复杂任务。',
     'icon' => '',
     'sort' => 6,
   ),
   43 => 
   array (
     'g' => 'AI 工具',
-    'title' => '‎Google Gemini',
-    'url' => 'https://gemini.google.com',
-    'descr' => 'Meet Gemini, Google’s AI assistant. Get help with writing, planning, brainstorming, and more. Experience the power of ge',
+    'title' => 'Perplexity Ai',
+    'url' => 'https://www.perplexity.ai',
+    'descr' => '带出处的 AI 搜索',
     'icon' => '',
     'sort' => 7,
   ),
   44 => 
   array (
     'g' => 'AI 工具',
-    'title' => 'App unavailable in region',
-    'url' => 'https://claude.ai',
-    'descr' => 'Anthropic 的对话助手',
+    'title' => '‎Google Gemini',
+    'url' => 'https://gemini.google.com',
+    'descr' => 'Meet Gemini, Google’s AI assistant. Get help with writing, planning, brainstorming, and more. Experience the power of ge',
     'icon' => '',
     'sort' => 8,
   ),
   45 => 
+  array (
+    'g' => 'AI 工具',
+    'title' => 'App unavailable in region',
+    'url' => 'https://claude.ai',
+    'descr' => 'Anthropic 的对话助手',
+    'icon' => '',
+    'sort' => 9,
+  ),
+  46 => 
   array (
     'g' => '开发',
     'title' => 'Cloudflare: Build for the agent era',
@@ -503,7 +512,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 1,
   ),
-  46 => 
+  47 => 
   array (
     'g' => '开发',
     'title' => 'Docker Hub Container Image Library | App',
@@ -512,7 +521,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 2,
   ),
-  47 => 
+  48 => 
   array (
     'g' => '开发',
     'title' => '阮一峰的网络日志',
@@ -521,7 +530,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 3,
   ),
-  48 => 
+  49 => 
   array (
     'g' => '开发',
     'title' => '1Panel',
@@ -530,7 +539,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 4,
   ),
-  49 => 
+  50 => 
   array (
     'g' => '开发',
     'title' => '菜鸟教程',
@@ -539,7 +548,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 5,
   ),
-  50 => 
+  51 => 
   array (
     'g' => '游戏',
     'title' => 'Taptap',
@@ -548,7 +557,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 1,
   ),
-  51 => 
+  52 => 
   array (
     'g' => '游戏',
     'title' => 'Welcome to Steam',
@@ -557,7 +566,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 2,
   ),
-  52 => 
+  53 => 
   array (
     'g' => '游戏',
     'title' => '游民星空',
@@ -566,7 +575,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 3,
   ),
-  53 => 
+  54 => 
   array (
     'g' => '游戏',
     'title' => 'NGA玩家社区',
@@ -575,7 +584,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 4,
   ),
-  54 => 
+  55 => 
   array (
     'g' => '游戏',
     'title' => '在线 DOS 游戏',
@@ -584,7 +593,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 5,
   ),
-  55 => 
+  56 => 
   array (
     'g' => '生活',
     'title' => '携程旅行网:酒店预订,机票预订查询,旅游度假,商旅管理',
@@ -593,7 +602,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 1,
   ),
-  56 => 
+  57 => 
   array (
     'g' => '生活',
     'title' => '中国铁路12306网站',
@@ -602,7 +611,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 2,
   ),
-  57 => 
+  58 => 
   array (
     'g' => '生活',
     'title' => '飞机票查询',
@@ -611,7 +620,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 3,
   ),
-  58 => 
+  59 => 
   array (
     'g' => '生活',
     'title' => '机票查询预订，酒店预订，旅游团购，度假搜索，门票预订',
@@ -620,7 +629,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 4,
   ),
-  59 => 
+  60 => 
   array (
     'g' => '生活',
     'title' => 'Apple',
@@ -629,7 +638,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 5,
   ),
-  60 => 
+  61 => 
   array (
     'g' => '生活',
     'title' => '爱范儿',
@@ -638,7 +647,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 6,
   ),
-  61 => 
+  62 => 
   array (
     'g' => '效率',
     'title' => '飞书文档-可多人实时编辑的在线文档高效协同办公软件',
@@ -647,7 +656,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 1,
   ),
-  62 => 
+  63 => 
   array (
     'g' => '效率',
     'title' => '腾讯文档',
@@ -656,7 +665,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 2,
   ),
-  63 => 
+  64 => 
   array (
     'g' => '效率',
     'title' => '石墨文档官网',
@@ -665,7 +674,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 3,
   ),
-  64 => 
+  65 => 
   array (
     'g' => '效率',
     'title' => '163网易免费邮-你的专业电子邮局',
@@ -674,7 +683,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 4,
   ),
-  65 => 
+  66 => 
   array (
     'g' => '效率',
     'title' => '腾讯会议官方——腾讯会议 会开会',
@@ -683,7 +692,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 5,
   ),
-  66 => 
+  67 => 
   array (
     'g' => '效率',
     'title' => '语雀，为每一个人提供优秀的文档和知识库工具 · 语雀',
@@ -692,7 +701,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 6,
   ),
-  67 => 
+  68 => 
   array (
     'g' => '效率',
     'title' => 'TinyPNG',
@@ -701,7 +710,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 7,
   ),
-  68 => 
+  69 => 
   array (
     'g' => '小说',
     'title' => 'Qidian',
@@ -710,7 +719,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 1,
   ),
-  69 => 
+  70 => 
   array (
     'g' => '小说',
     'title' => '小说,番茄小说网_好看的小说尽在番茄小说官网',
@@ -719,7 +728,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 2,
   ),
-  70 => 
+  71 => 
   array (
     'g' => '小说',
     'title' => '七猫中文网-全本免费小说-免费小说排行榜',
@@ -728,7 +737,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 3,
   ),
-  71 => 
+  72 => 
   array (
     'g' => '小说',
     'title' => '微信读书',
@@ -737,7 +746,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 4,
   ),
-  72 => 
+  73 => 
   array (
     'g' => '小说',
     'title' => '刺猬猫阅读',

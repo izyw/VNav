@@ -581,11 +581,16 @@
       manyRows.forEach((it, i) => {
         const row = document.createElement('div');
         row.className = 'paste-many-row' + (it.invalid ? ' is-invalid' : '');
-        const top = document.createElement('div');
-        top.className = 'pmrow-top';
+
+        /* 一条链接一行：短域名 | 名称 | 分组 | 隐藏 | 移除。
+           网址只留短域名做标识，完整网址放 title 悬停可看。
+           原来一条占三行（网址/名称/分组），贴 12 条要滚很久。 */
         const hostEl2 = document.createElement('span');
         hostEl2.className = 'pmrow-host';
-        hostEl2.textContent = it.url || it.raw;
+        hostEl2.textContent = it.host || hostShort(it.url || it.raw) || it.raw;
+        hostEl2.title = it.url || it.raw;
+        row.appendChild(hostEl2);
+
         const rm = document.createElement('button');
         rm.type = 'button'; rm.className = 'pmrow-x'; rm.textContent = '×';
         rm.title = '移除这一行';
@@ -600,14 +605,13 @@
           }
           reparseMany(manyInput ? manyInput.value : '');
         });
-        top.append(hostEl2, rm);
-        row.appendChild(top);
 
         if (it.invalid) {
           const note = document.createElement('p');
           note.className = 'pmrow-note';
           note.textContent = it.note;
           row.appendChild(note);
+          row.appendChild(rm);
           manyList.appendChild(row);
           return;
         }
@@ -616,13 +620,13 @@
         title.className = 'f-input pmrow-title';
         title.value = it.title || '';
         title.maxLength = 60;
+        title.title = it.url || it.raw;
         title.addEventListener('input', () => { setManyOverride(it, 'title', title.value); });
         row.appendChild(title);
 
-        const meta = document.createElement('div');
-        meta.className = 'pmrow-meta';
         const sel = document.createElement('select');
-        sel.className = 'f-input';
+        sel.className = 'f-input pmrow-group';
+        sel.title = '这一行的分组';
         if (fGroupSel) {
           [...fGroupSel.options].forEach(o => {
             const opt = document.createElement('option');
@@ -632,7 +636,7 @@
         }
         sel.value = String(it.group_id != null ? it.group_id : (fGroupSel ? fGroupSel.value : 0));
         sel.addEventListener('change', () => { setManyOverride(it, 'group_id', Number(sel.value)); });
-        meta.appendChild(sel);
+        row.appendChild(sel);
 
         if (globalHidden) {
           const eye = document.createElement('button');
@@ -649,9 +653,9 @@
             eye.classList.toggle('is-on', on);
             eye.title = on ? '隐藏中，点击改为公开' : '公开，点击隐藏';
           });
-          meta.appendChild(eye);
+          row.appendChild(eye);
         }
-        row.appendChild(meta);
+        row.appendChild(rm);
         manyList.appendChild(row);
       });
       if (manyTip) {
