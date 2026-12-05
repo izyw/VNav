@@ -14,11 +14,22 @@ final class MetaFetcher
     public function __construct(int $timeout = 6)
     {
         $this->timeout = max(2, min(20, $timeout));
+        self::ensureDnsTimeout();
+    }
 
-        /* glibc 的解析器读这个环境变量。默认对失败域名重试 4 次、每次 5 秒，
-           单条抓取能卡 20 秒以上 —— 实测境外域名解析要 3~11 秒。
-           压到 2 秒 ×1 次。Windows 的 DNS 客户端不认它（本机只是开发环境），
-           已经设过就不覆盖，别抢别人配置。 */
+    /**
+     * 让系统解析器对失败域名快速放弃（glibc 读 RES_OPTIONS）。
+     * 默认对失败域名重试 4 次、每次 5 秒，境外域名实测 3~11 秒，
+     * 单条抓取能卡 20 秒以上 —— 压到 2 秒 ×1 次。
+     *
+     * 必须是静态方法，并在 resolveIps() 里再调一次：isPublicUrl() 是静态入口，
+     * api.php 的 identify、icons.php 的图标补齐都会在 new MetaFetcher()
+     * 之前先调它。只放在构造函数里会漏掉这些路径，DNS 照样按默认策略死等。
+     * Windows 的 DNS 客户端不认这个变量（本机只是开发环境）；
+     * 已经设过就不覆盖，别抢别人配置。
+     */
+    private static function ensureDnsTimeout(): void
+    {
         if (getenv('RES_OPTIONS') === false) {
             @putenv('RES_OPTIONS=timeout:2 attempts:1');
         }
@@ -680,6 +691,9 @@ final class MetaFetcher
      */
     private static function resolveIps(string $host): array
     {
+        /* 静态调用路径（identify / icon_refill）没有先实例化，
+           在这里兜住 DNS 超时，别让一次校验卡满解析器的默认重试。 */
+        self::ensureDnsTimeout();
         $host = strtolower($host);
         if (isset(self::$dnsMem[$host])) {
             return self::$dnsMem[$host];

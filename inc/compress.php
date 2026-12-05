@@ -133,8 +133,14 @@ function hp_compress_start(int $level = 6, bool $minify = false): void
         return;
     }
 
-    // 客户端不支持压缩：仍然要声明 Vary，避免缓存串味
+    /* 客户端不支持压缩：仍然要声明 Vary，避免缓存串味。
+       同时必须开一层空缓冲：模板是边渲染边 echo 的，php.ini 的
+       output_buffering 只有 4096 字节，首屏一大段内联脚本就能撑爆它。
+       一旦 headers 提前发出，index.php 文件末尾的 ETag / Cache-Control
+       就会报 "headers already sent"，条件请求 304 也随之失效。
+       这层缓冲会一直兜到脚本结束，中间的 header() 都能正常发出。 */
     header('Vary: Accept-Encoding', false);
+    ob_start();
 }
 
 /**

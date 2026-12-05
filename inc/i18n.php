@@ -79,6 +79,25 @@ function hp_lang_attr(): string
     return hp_lang() === 'en' ? 'en' : 'zh-CN';
 }
 
+/**
+ * 脚本的 src 地址。
+ *
+ * 中文是源码：assets/*.js 里写的就是中文，不需要过 PHP 翻译，直引静态
+ * 文件即可。以前无差别走 js-i18n.php，中文态白跑三次 PHP（读整份 JS +
+ * gzip），纯浪费。只有英文态才需要那道翻译，让同一份源码共用词典。
+ *
+ * 两个分支共用同一个 ?v= 号：它既是静态文件的缓存键，也是 i18n 输出的
+ * 缓存键。改了 assets/*.js 就必须递增它，否则浏览器拿旧缓存。
+ */
+function hp_js_src(string $file, string $ver): string
+{
+    $lang = hp_lang();
+    if ($lang !== 'en') {
+        return 'assets/' . $file . '.js?v=' . $ver;
+    }
+    return 'js-i18n.php?f=' . $file . '&v=' . $ver . '&l=en';
+}
+
 function hp_i18n_is_en(): bool
 {
     return hp_lang() === 'en';

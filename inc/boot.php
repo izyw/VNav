@@ -316,17 +316,44 @@ function session_boot(): void
     ]);
     session_start();
 
-    /* 老会话也续期：session_start() 不一定重发 cookie，主动写一次带
-       30 天过期时间的同名 cookie，已在登录态的人不用重新登录就吃到新策略。
-       只在真登录时写，游客不会凭空多一个 Set-Cookie 响应头。 */
-    if (!empty($_SESSION['uid']) && !headers_sent()) {
-        setcookie(HP_SESSION_NAME, session_id(), [
-            'expires'  => time() + $ttl,
-            'path'     => '/',
-            'httponly' => true,
-            'secure'   => $secure,
-            'samesite' => 'Lax',
-        ]);
+    if (!empty($_SESSION['uid'])) {
+        /* 滑动续期不等于令牌永不过期：从首次登录（logged_at）起满 30 天
+           强制重登，令牌泄露的最长可用窗口因此有上界。老会话没有这个
+           字段，补一次，从升级后首次访问算起，不让存量用户被踢下线。 */
+        $loggedAt = (int)($_SESSION['logged_at'] ?? 0);
+        if ($loggedAt <= 0) {
+            $loggedAt = time();
+            $_SESSION['logged_at'] = $loggedAt;
+        }
+        if (time() - $loggedAt >= $ttl) {
+            $_SESSION = [];
+            if (!headers_sent()) {
+                setcookie(HP_SESSION_NAME, '', [
+                    'expires'  => time() - 42000,
+                    'path'     => '/',
+                    'httponly' => true,
+                    'secure'   => $secure,
+                    'samesite' => 'Lax',
+                ]);
+            }
+            session_destroy();
+            /* 本请求里 $_COOKIE 还留着旧 id；不清掉的话 current_user_id()
+               会带着它再启一次会话，凭空多写一个空 session 文件。 */
+            unset($_COOKIE[HP_SESSION_NAME]);
+            return;
+        }
+        /* 老会话也续期：session_start() 不一定重发 cookie，主动写一次带
+           30 天过期时间的同名 cookie，已在登录态的人不用重新登录就吃到新策略。
+           只在真登录时写，游客不会凭空多一个 Set-Cookie 响应头。 */
+        if (!headers_sent()) {
+            setcookie(HP_SESSION_NAME, session_id(), [
+                'expires'  => time() + $ttl,
+                'path'     => '/',
+                'httponly' => true,
+                'secure'   => $secure,
+                'samesite' => 'Lax',
+            ]);
+        }
     }
 }
 

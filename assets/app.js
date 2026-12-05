@@ -27,18 +27,31 @@
 
   /* ---------------- 基础工具 ---------------- */
 
-  function toast(msg, kind) {
+  function toast(msg, kind, action) {
     if (!toastEl) return;
     toastEl.textContent = msg;
     toastEl.classList.toggle('is-bad', kind === 'bad');
     toastEl.classList.toggle('is-ok', kind === 'ok');
+    if (action && action.label) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'toast-action';
+      b.textContent = action.label;
+      b.addEventListener('click', () => {
+        clearTimeout(toast._t);
+        toastEl.classList.remove('show');
+        setTimeout(() => { toastEl.hidden = true; }, 260);
+        action.onClick?.();
+      });
+      toastEl.appendChild(b);
+    }
     toastEl.hidden = false;
     requestAnimationFrame(() => toastEl.classList.add('show'));
     clearTimeout(toast._t);
     toast._t = setTimeout(() => {
       toastEl.classList.remove('show');
       setTimeout(() => { toastEl.hidden = true; }, 260);
-    }, kind === 'bad' ? 4200 : 2400);
+    }, kind === 'bad' ? 4200 : (action ? 8000 : 2400));
   }
 
   async function api(body) {
@@ -476,10 +489,14 @@
     const manyTip = document.getElementById('pManyTip');
     const EYE_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>';
     let manyRows = [];
+    /* 覆盖态单独存：textarea 重解析只重建基础行，用户改过的标题/分组/隐藏
+       按规范化 URL 合并回来。放在行对象里会在每次 input 时全量丢失。 */
+    const manyOverrides = new Map();
 
     function hostShort(url) {
       try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; }
     }
+    function manyKey(url) { return String(url || '').replace(/\/+$/, '').toLowerCase(); }
 
     function parseMany(text) {
       const seen = new Set();
@@ -489,18 +506,50 @@
           .filter(Boolean)
       );
       const out = [];
-      for (const raw of String(text || '').split(/\r?\n/)) {
-        const line = raw.trim().replace(/^[\s>*-]*(?:\d+[.、)]\s*)?/, '').trim();
-        if (!line || line.length > 2048) continue;
+      String(text || '').split(/\r?\n/).forEach((rawText, idx) => {
+        const line = rawText.trim().replace(/^[\s>*-]*(?:\d+[.、)]\s*)?/, '').trim();
+        if (!line || line.length > 2048) return;
         const url = extractUrl(line);
-        if (!url) { out.push({ raw: line, invalid: true, note: '不是有效网址' }); continue; }
-        const key = url.replace(/\/+$/, '').toLowerCase();
-        if (existing.has(key)) { out.push({ url, invalid: true, note: '库里已经有了' }); continue; }
-        if (seen.has(key)) { out.push({ url, invalid: true, note: '和上面重复' }); continue; }
+        if (!url) { out.push({ raw: line, rawText, line: idx + 1, invalid: true, note: '不是有效网址' }); return; }
+        const key = manyKey(url);
+        if (existing.has(key)) { out.push({ url, raw: line, rawText, line: idx + 1, invalid: true, note: '库里已经有了' }); return; }
+        if (seen.has(key)) { out.push({ url, raw: line, rawText, line: idx + 1, invalid: true, note: '和上面重复' }); return; }
         seen.add(key);
-        out.push({ url, host: hostShort(url), title: guessTitle(url) });
-      }
+        out.push({ url, raw: line, rawText, line: idx + 1, host: hostShort(url), title: guessTitle(url) });
+      });
       return out;
+    }
+
+    function applyManyOverride(it) {
+      if (it.invalid) return it;
+      const ov = manyOverrides.get(manyKey(it.url));
+      if (ov) {
+        if (ov.title != null) it.title = ov.title;
+        if (ov.group_id != null) it.group_id = ov.group_id;
+        if (ov.hidden != null) it.hidden = ov.hidden;
+      }
+      return it;
+    }
+
+    function setManyOverride(it, field, val) {
+      const k = manyKey(it.url);
+      const ov = manyOverrides.get(k) || {};
+      ov[field] = val;
+      manyOverrides.set(k, ov);
+      it[field] = val;
+    }
+
+    /* 唯一的重解析入口：丢弃文本框里已不存在的 URL 的覆盖值，
+       保留仍在的行的逐行设置。 */
+    function reparseMany(text) {
+      const next = parseMany(text);
+      const alive = new Set(next.filter(r => !r.invalid).map(r => manyKey(r.url)));
+      for (const k of Array.from(manyOverrides.keys())) {
+        if (!alive.has(k)) manyOverrides.delete(k);
+      }
+      manyRows = next.map(applyManyOverride);
+      renderMany();
+      updateSaveText();
     }
 
     function validMany() { return manyRows.filter(r => !r.invalid); }
@@ -529,7 +578,17 @@
         const rm = document.createElement('button');
         rm.type = 'button'; rm.className = 'pmrow-x'; rm.textContent = '×';
         rm.title = '移除这一行';
-        rm.addEventListener('click', () => { manyRows.splice(i, 1); renderMany(); updateSaveText(); });
+        rm.addEventListener('click', () => {
+          /* 同步删掉 textarea 里对应那行，否则下次输入又会被解析回来 */
+          if (manyInput) {
+            const lines = manyInput.value.split(/\r?\n/);
+            if (it.line >= 1 && lines[it.line - 1] != null) {
+              lines.splice(it.line - 1, 1);
+              manyInput.value = lines.join('\n');
+            }
+          }
+          reparseMany(manyInput ? manyInput.value : '');
+        });
         top.append(hostEl2, rm);
         row.appendChild(top);
 
@@ -546,7 +605,7 @@
         title.className = 'f-input pmrow-title';
         title.value = it.title || '';
         title.maxLength = 60;
-        title.addEventListener('input', () => { it.title = title.value; });
+        title.addEventListener('input', () => { setManyOverride(it, 'title', title.value); });
         row.appendChild(title);
 
         const meta = document.createElement('div');
@@ -561,7 +620,7 @@
           });
         }
         sel.value = String(it.group_id != null ? it.group_id : (fGroupSel ? fGroupSel.value : 0));
-        sel.addEventListener('change', () => { it.group_id = Number(sel.value); });
+        sel.addEventListener('change', () => { setManyOverride(it, 'group_id', Number(sel.value)); });
         meta.appendChild(sel);
 
         if (globalHidden) {
@@ -573,8 +632,9 @@
           eye.innerHTML = EYE_SVG;
           eye.title = cur ? '隐藏中，点击改为公开' : '公开，点击隐藏';
           eye.addEventListener('click', () => {
-            it.hidden = it.hidden != null ? (it.hidden ? 0 : 1) : (globalHidden.checked ? 0 : 1);
-            const on = !!it.hidden;
+            const next = it.hidden != null ? (it.hidden ? 0 : 1) : (globalHidden.checked ? 0 : 1);
+            setManyOverride(it, 'hidden', next);
+            const on = !!next;
             eye.classList.toggle('is-on', on);
             eye.title = on ? '隐藏中，点击改为公开' : '公开，点击隐藏';
           });
@@ -609,9 +669,9 @@
     function openManyBox(text) {
       lastFocus = document.activeElement;
       clearError();
-      manyRows = parseMany(text);
+      manyOverrides.clear();
       if (manyInput) manyInput.value = text;
-      renderMany();
+      reparseMany(text);
       setPasteTab('many');
       scrim.hidden = false;
       box.hidden = false;
@@ -625,11 +685,7 @@
         if (b.dataset.pasteTab === 'many' && manyInput) manyInput.focus();
       });
     });
-    manyInput?.addEventListener('input', () => {
-      manyRows = parseMany(manyInput.value);
-      renderMany();
-      updateSaveText();
-    });
+    manyInput?.addEventListener('input', () => { reparseMany(manyInput.value); });
     fGroup?.addEventListener('change', () => { if (box.dataset.mode === 'many') renderMany(); });
     document.getElementById('pHidden')?.addEventListener('change', () => {
       if (box.dataset.mode === 'many') renderMany();
@@ -640,6 +696,8 @@
         const gh = document.getElementById('pHidden');
         return {
           url: it.url,
+          line: it.line,
+          raw: it.raw,
           title: (it.title || '').trim() || guessTitle(it.url),
           group_id: it.group_id != null ? it.group_id : Number(fGroup ? fGroup.value : 0),
           hidden: it.hidden != null ? it.hidden : (gh && gh.checked ? 1 : 0),
@@ -650,9 +708,16 @@
       try {
         const res = await api({ action: 'add_many', items });
         (res.links || []).forEach(l => insertCard(l));
-        const skipped = (res.skipped || []).length;
+        const badLines = (res.skipped || []).map(s => s.line).filter(Boolean);
+        /* 批量入库不逐条抓网页（会卡分钟级），但要把「补名称/图标」的
+           下一步直接递到手边，否则用户拿到一堆域名半截名不知道能补。 */
+        const ids = (res.links || []).map(l => l.id).filter(Boolean);
+        const canFetch = !(window.VnavGuest && window.VnavGuest.isGuest);
         toast('已添加 ' + (res.added != null ? res.added : items.length) + ' 条'
-          + (skipped ? '，跳过 ' + skipped + ' 条' : ''), 'ok');
+          + (badLines.length ? '，跳过 ' + badLines.join('、') + ' 行' : ''), 'ok',
+          ids.length && canFetch
+            ? { label: '补名称与图标', onClick: () => bulkFetch('meta', null, ids) }
+            : null);
         closeBox();
       } catch (err) {
         showError(err.message);
@@ -747,11 +812,14 @@
       }
       try {
         const t = await navigator.clipboard.readText();
-        const valid = parseMany(t).filter(r => !r.invalid);
-        if (valid.length > 1) {
+        /* 这里只看「有没有网址」，不能复用 parseMany —— 后者会把库里
+           已有的链接判成 invalid，用户重贴一条老网址时会误报「没找到网址」。 */
+        const urls = String(t || '').split(/\r?\n/)
+          .map(s => extractUrl(s.trim())).filter(Boolean);
+        if (urls.length > 1) {
           openManyBox(t);
-        } else if (valid.length === 1) {
-          openBox(valid[0].url);
+        } else if (urls.length === 1) {
+          openBox(urls[0]);
         } else {
           openBoxManual('剪贴板里没找到网址，请粘贴到下面');
         }
@@ -832,12 +900,35 @@
   /* ==================================================================
      5. 卡片渲染（新增 / 编辑后都用它，保证两处一致）
      ================================================================== */
+  const PRIV_BADGE_HTML = '<span class="link-priv" title="隐藏链接，仅登录可见" aria-label="隐藏链接">'
+    + '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>'
+    + '</span>';
+
+  /* 隐藏态即时反馈：角标增删 + 卡片降透明度。整卡重建会丢勾选态与焦点，
+     这里只改需要的节点。 */
+  function syncPrivBadge(li, hidden) {
+    if (!li) return;
+    li.classList.toggle('is-hidden', !!hidden);
+    li.dataset.hidden = hidden ? '1' : '0';
+    const a = li.querySelector('a.link');
+    if (!a) return;
+    const badge = a.querySelector('.link-priv');
+    if (hidden && !badge) {
+      const tpl = document.createElement('span');
+      tpl.innerHTML = PRIV_BADGE_HTML;
+      a.insertBefore(tpl.firstElementChild, a.querySelector('.link-edit'));
+    } else if (!hidden && badge) {
+      badge.remove();
+    }
+  }
+
   function cardHTML(link, newTab) {
     const host = (() => { try { return new URL(link.url).hostname.replace(/^www\./, ''); } catch { return link.host || ''; } })();
     const showDesc = document.querySelector('.link-sub') !== null;
     const hasIcon = !!link.icon;
-    // 只有单人模式才有隐藏链接；多人模式即便数据带 hidden=1 也不渲染角标
-    const showPriv = !!(window.__VNAV && window.__VNAV.singleMode) && !!link.hidden;
+    /* 登录用户看得到隐藏链接（多人模式也一样），就该有角标。
+       游客页根本不含 hidden=1 的卡片，另有 body.single-readonly 规则兜底。 */
+    const showPriv = !!link.hidden;
 
     return `
       <a class="link" href="${esc(link.url)}" ${newTab ? 'target="_blank" rel="noopener noreferrer"' : ''} data-href="${esc(link.url)}">
@@ -849,9 +940,7 @@
           <span class="link-title">${esc(link.title)}</span>
           ${showDesc ? `<span class="link-sub">${esc(link.descr || host)}</span>` : ''}
         </span>
-        ${showPriv ? `<span class="link-priv" title="隐藏链接，仅登录可见" aria-label="隐藏链接">
-          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>
-        </span>` : ''}
+        ${showPriv ? PRIV_BADGE_HTML : ''}
         <span class="link-edit" data-edit="${link.id}" role="button" tabindex="0" aria-label="编辑 ${esc(link.title)}">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
         </span>
@@ -874,7 +963,7 @@
 
   function fillItem(li, link) {
     const isPicked = picked.has(String(link.id));
-    li.className = 'link-item' + (isPicked ? ' is-picked' : '');
+    li.className = 'link-item' + (isPicked ? ' is-picked' : '') + (link.hidden ? ' is-hidden' : '');
     li.dataset.id = link.id;
     li.dataset.title = link.title;
     li.dataset.url = link.url;
@@ -1520,8 +1609,8 @@
 
   /* 分批拉取。8 条一批：抓外站是慢活，一批太大容易撞 PHP 执行上限，
      太小则是十几次往返。服务端也限了 20 条上限。 */
-  async function bulkFetch(mode, btn) {
-    const ids = [...picked].map(Number);
+  async function bulkFetch(mode, btn, explicitIds) {
+    const ids = explicitIds ? explicitIds.map(Number) : [...picked].map(Number);
     if (!ids.length) return;
     const isIcon = mode === 'icon';
     const label = isIcon ? '图标' : '信息';
@@ -1592,7 +1681,7 @@
       const res = await api({ action: 'bulk', op, ids });
       ids.forEach(id => {
         const li = document.querySelector('.link-item[data-id="' + id + '"]');
-        if (li) li.dataset.hidden = hide ? '1' : '0';
+        if (li) syncPrivBadge(li, hide);
       });
       clearPicks();
       toast((hide ? '已隐藏 ' : '已取消隐藏 ') + (res.affected || ids.length) + ' 条',

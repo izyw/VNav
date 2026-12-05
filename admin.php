@@ -2330,6 +2330,6 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-<script src="js-i18n.php?f=admin&v=35&l=<?= hp_lang() ?>" defer></script>
+<script src="<?= hp_js_src('admin', '35') ?>" defer></script>
 </body>
 </html>

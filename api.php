@@ -24,6 +24,18 @@ if ($raw !== '') {
 }
 $action = (string)($body['action'] ?? $_POST['action'] ?? $_GET['action'] ?? '');
 
+/* 一次批量粘贴的上限。前端解析和后端校验都参考这个数，别散落在各处。 */
+const VNAV_ADD_MANY_LIMIT = 100;
+
+/* 对外只给固定文案 + 随机编号，原文进服务器日志。
+   异常原文可能带 SQL 语句与绝对路径，不能回给浏览器。 */
+function hp_op_failure(string $action, string $label, Throwable $e): void
+{
+    $ref = strtoupper(bin2hex(random_bytes(4)));
+    error_log('[vnav] ' . $action . ' ' . $label . ' [' . $ref . ']: ' . $e->getMessage());
+    json_err($label . '失败，详情见服务器日志（编号 ' . $ref . '）', 500);
+}
+
 /* ---------- 搜索建议（最快路径） ----------
    打字时每停顿一次就是一枪，是全站最频繁的接口。所以放在四个大模块
    （MetaFetcher / analytics / acl / geo，合计 90 KB）加载之前就返回：
@@ -379,13 +391,17 @@ try {
         case 'add_many': {
             $items = $body['items'] ?? [];
             if (!is_array($items) || !$items) json_err('没有可添加的网址');
-            if (count($items) > 100) json_err('一次最多添加 100 条');
+            if (count($items) > VNAV_ADD_MANY_LIMIT) json_err('一次最多添加 ' . VNAV_ADD_MANY_LIMIT . ' 条');
 
             /* 分组有效集一次查完，避免每行一条 SQL。非法 gid 一律归「未分组」，
                和单条 add 的兜底一致 —— 不因为批量就放宽归属校验。 */
             $stG = db()->prepare('SELECT id FROM groups WHERE user_id = ?');
             $stG->execute([$U]);
             $validGids = array_map('intval', $stG->fetchAll(PDO::FETCH_COLUMN));
+
+            /* 一次批量是一个写事务：先拿写锁再查 MAX 和去重，避免两个并发
+               批次拿到同一个 sort 基准、或同时通过重复检测。 */
+            db()->exec('BEGIN IMMEDIATE');
 
             $stMax = db()->prepare('SELECT COALESCE(MAX(sort), 0) FROM links WHERE user_id = ?');
             $stMax->execute([$U]);
@@ -399,45 +415,52 @@ try {
 
             $added = [];
             $skipped = [];
-            foreach ($items as $it) {
-                if (!is_array($it)) continue;
-                $rawUrl = (string)($it['url'] ?? '');
-                $url = safe_url($rawUrl);
-                if ($url === null) {
-                    $skipped[] = ['url' => $rawUrl, 'reason' => '网址格式不正确'];
-                    continue;
+            try {
+                foreach ($items as $idx => $it) {
+                    if (!is_array($it)) continue;
+                    $lineNo = isset($it['line']) ? (int)$it['line'] : (is_int($idx) ? $idx + 1 : null);
+                    $rawUrl = (string)($it['url'] ?? '');
+                    $url = safe_url($rawUrl);
+                    if ($url === null) {
+                        $skipped[] = ['line' => $lineNo, 'raw' => $rawUrl, 'reason' => '网址格式不正确'];
+                        continue;
+                    }
+                    $stDup->execute([$url, $U]);
+                    if ($stDup->fetchColumn()) {
+                        $skipped[] = ['line' => $lineNo, 'raw' => $rawUrl, 'reason' => '已经存在'];
+                        continue;
+                    }
+                    $title = trim((string)($it['title'] ?? ''));
+                    if ($title === '') $title = host_of($url);
+                    $title = mb_substr($title, 0, 60);
+                    $gid = (int)($it['group_id'] ?? 0);
+                    if ($gid > 0 && !in_array($gid, $validGids, true)) $gid = 0;
+                    $hidden = !empty($it['hidden']) && $it['hidden'] !== '0' ? 1 : 0;
+                    $descr = mb_substr(trim((string)($it['descr'] ?? '')), 0, 120);
+                    try {
+                        $stIns->execute([$U, $gid ?: null, $title, $url, '', 'auto', $descr,
+                                         $maxSort + 10, $hidden, now(), now()]);
+                    } catch (Throwable $e) {
+                        $skipped[] = ['line' => $lineNo, 'raw' => $rawUrl, 'reason' => '保存失败'];
+                        continue;
+                    }
+                    $maxSort += 10;
+                    $added[] = [
+                        'id'      => (int)db()->lastInsertId(),
+                        'title'   => $title,
+                        'url'     => $url,
+                        'icon'    => '',
+                        'descr'   => $descr,
+                        'host'    => host_of($url),
+                        'hue'     => hue_of(host_of($url)),
+                        'group_id'=> $gid,
+                        'hidden'  => $hidden,
+                    ];
                 }
-                $stDup->execute([$url, $U]);
-                if ($stDup->fetchColumn()) {
-                    $skipped[] = ['url' => $url, 'reason' => '已经存在'];
-                    continue;
-                }
-                $title = trim((string)($it['title'] ?? ''));
-                if ($title === '') $title = host_of($url);
-                $title = mb_substr($title, 0, 60);
-                $gid = (int)($it['group_id'] ?? 0);
-                if ($gid > 0 && !in_array($gid, $validGids, true)) $gid = 0;
-                $hidden = !empty($it['hidden']) && $it['hidden'] !== '0' ? 1 : 0;
-                $descr = mb_substr(trim((string)($it['descr'] ?? '')), 0, 120);
-                try {
-                    $stIns->execute([$U, $gid ?: null, $title, $url, '', 'auto', $descr,
-                                     $maxSort + 10, $hidden, now(), now()]);
-                } catch (Throwable $e) {
-                    $skipped[] = ['url' => $url, 'reason' => '保存失败'];
-                    continue;
-                }
-                $maxSort += 10;
-                $added[] = [
-                    'id'      => (int)db()->lastInsertId(),
-                    'title'   => $title,
-                    'url'     => $url,
-                    'icon'    => '',
-                    'descr'   => $descr,
-                    'host'    => host_of($url),
-                    'hue'     => hue_of(host_of($url)),
-                    'group_id'=> $gid,
-                    'hidden'  => $hidden,
-                ];
+                db()->exec('COMMIT');
+            } catch (Throwable $e) {
+                db()->exec('ROLLBACK');
+                throw $e;
             }
             json_ok(['added' => count($added), 'skipped' => $skipped, 'links' => $added]);
         }
@@ -773,7 +796,7 @@ try {
                     $pdo->commit();
                 } catch (Throwable $e) {
                     if ($pdo->inTransaction()) $pdo->rollBack();
-                    json_err('合并失败：' . $e->getMessage(), 500);
+                    hp_op_failure($action, '合并', $e);
                 }
                 json_ok(['affected' => $gone, 'moved' => $moved]);
             }
@@ -910,7 +933,7 @@ try {
                 $pdo->commit();
             } catch (Throwable $e) {
                 if ($pdo->inTransaction()) $pdo->rollBack();
-                json_err('排序失败：' . $e->getMessage(), 500);
+                hp_op_failure($action, '排序', $e);
             }
             json_ok(['affected' => count($ids)]);
         }
@@ -974,7 +997,7 @@ try {
                 $pdo->commit();
             } catch (Throwable $e) {
                 if ($pdo->inTransaction()) $pdo->rollBack();
-                json_err('复制失败：' . $e->getMessage(), 500);
+                hp_op_failure($action, '复制', $e);
             }
 
             json_ok(['links' => $n, 'groups' => count($map)]);
@@ -1131,7 +1154,9 @@ try {
                     $logs[] = $s;
                 });
             } catch (Throwable $e) {
-                json_out(['ok' => false, 'error' => $e->getMessage(), 'logs' => $logs], 500);
+                $ref = strtoupper(bin2hex(random_bytes(4)));
+                error_log('[vnav] ' . $action . ' 导入 [' . $ref . ']: ' . $e->getMessage());
+                json_out(['ok' => false, 'error' => '导入失败，详情见服务器日志（编号 ' . $ref . '）', 'logs' => $logs], 500);
             }
             json_ok(['result' => $res, 'logs' => $logs, 'status' => hp_geo_status()]);
         }
@@ -1388,7 +1413,7 @@ try {
                 ]);
             } catch (Throwable $e) {
                 @unlink($tmp);
-                json_err('升级失败：' . $e->getMessage(), 500);
+                hp_op_failure($action, '升级', $e);
             }
         }
         /* 只检查不执行：让用户先看到「包里是哪个版本、有多少文件」再决定 */
@@ -1428,7 +1453,7 @@ try {
                 $restored = hp_upgrade_rollback(hp_upgrade_tmp() . '/' . $name);
                 json_ok(['restored' => $restored]);
             } catch (Throwable $e) {
-                json_err('回滚失败：' . $e->getMessage(), 500);
+                hp_op_failure($action, '回滚', $e);
             }
         }
         case 'upgrade_drop_snapshot': {

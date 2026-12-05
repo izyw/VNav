@@ -1228,6 +1228,10 @@ html[data-theme='celadon'] .link-icon.has-img {
 }
 /* 有角标时，编辑按钮不再顶到最右，两者并排 */
 .link-priv + .link-edit { margin-left: 4px; }
+/* 隐藏态即时反馈：整卡压暗一档。批量隐藏后不等刷新就能看出来。 */
+.link-item.is-hidden > .link { opacity: .58; }
+.link-item.is-hidden > .link:hover,
+.link-item.is-hidden:focus-within > .link { opacity: .9; }
 
 /* ==========================================================================
    形态 1：卡片聚合（card）—— 2~4 列自适应
@@ -1715,6 +1719,20 @@ html[data-theme='celadon'] .f-error { color: #a3122f; background: #fde8ec; borde
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 .toast.is-bad { border-color: rgba(255,125,146,.4); color: #ffb3c0; }
 .toast.is-ok { border-color: rgba(124,211,173,.42); color: #9ee7c4; }
+/* 提示条上的后续动作（批量导入后补元信息）。toast 本身不吃鼠标事件，
+   按钮要单独放开，否则看得见点不着。 */
+.toast-action {
+  pointer-events: auto;
+  border: 1px solid var(--line-hi);
+  background: rgb(var(--acc-glow) / .14);
+  color: var(--acc);
+  border-radius: 999px;
+  padding: 4px 11px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.toast-action:hover { background: rgb(var(--acc-glow) / .26); }
 
 /* ==========================================================================
    编辑模式（v1.2.0）

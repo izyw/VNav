@@ -235,7 +235,7 @@ hp_log_visit(false, '/');
          对 Bricolage 恒为 false —— 这两个字体从没被真正用上。
          @font-face 定义保留（后台等非皮肤页仍可能引用），但只有实际
          用到才会下载，preload 等于每次白下 71KB。 */ ?>
-<link rel="stylesheet" href="assets/app.css?v=59">
+<link rel="stylesheet" href="assets/app.css?v=60">
 <?php /* 主页视觉系统叠在 app.css 之后。app.css 是后台与登录页共用的底座
           （设计令牌 + 按钮 + 表单），不能在上面重写主页样式，否则会连带
           改坏后台。所以主页的推倒重来单独落在 home.css，全部规则挂在
@@ -835,7 +835,7 @@ if ($__isAdmin) {
                       && $l['icon_kind'] === 'file'
                       && is_file(HP_ROOT . '/' . $l['icon']));
             ?>
-              <li class="link-item" style="--i:<?= $i ?>;--hue:<?= $hue ?>" data-id="<?= (int)$l['id'] ?>"
+              <li class="link-item<?= $isHidden ? ' is-hidden' : '' ?>" style="--i:<?= $i ?>;--hue:<?= $hue ?>" data-id="<?= (int)$l['id'] ?>"
                   data-title="<?= h($l['title']) ?>"
                   data-url="<?= h($l['url']) ?>"
                   data-descr="<?= h($l['descr']) ?>"
@@ -885,8 +885,8 @@ if ($__isAdmin) {
                       <span class="link-sub"><?= h($l['descr'] !== '' ? $l['descr'] : $host) ?></span>
                     <?php endif; ?>
                   </span>
-                  <?php if ($isHidden && hp_single_mode()): ?>
-                    <?php /* 只有单人模式才有隐藏链接；且只有登录后才可能看到这个角标 */ ?>
+                  <?php if ($isHidden): ?>
+                    <?php /* 登录用户看得到隐藏链接（多人模式也一样），就该有角标；游客页不含隐藏卡片 */ ?>
                     <span class="link-priv" title="隐藏链接，仅登录可见" aria-label="隐藏链接">
                       <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>
                     </span>
@@ -1332,9 +1332,9 @@ if ($__isAdmin) {
 <!-- 顺序：guest.js 先按本地数据重建侧栏/主区，ui.js 和 app.js 再绑事件。
      反过来的话 ui.js 缓存的 .gnav-item 引用会在重建后失效，
      分组高亮和点击滚动全部失灵（实测坑）。三个都 defer，按文档顺序执行。 -->
-<script src="js-i18n.php?f=guest&v=58&l=<?= hp_lang() ?>" defer></script>
-<script src="js-i18n.php?f=ui&v=55&l=<?= hp_lang() ?>" defer></script>
-<script src="js-i18n.php?f=app&v=58&l=<?= hp_lang() ?>" defer></script>
+<script src="<?= hp_js_src('guest', '58') ?>" defer></script>
+<script src="<?= hp_js_src('ui', '55') ?>" defer></script>
+<script src="<?= hp_js_src('app', '59') ?>" defer></script>
 
 </body>
 </html>
