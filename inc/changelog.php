@@ -31,6 +31,41 @@ function hp_changelog(): array
        自己没参与过的修订历史。以后每发一版，在最前面加一条即可。 */
     return [
         [
+            'ver'  => 'V1.2.8',
+            'date' => '2026-12-06',
+            'lead' => '这一版专治「看着别扭」：访问明细的筛选重排成先挑异常、再按维度缩小；后台挤在一起的面板拉开了间距；卡片的悬停效果换成极简描边加同源组色微光，干净不脏。',
+            'sections' => [
+                [
+                    'title' => '访问明细筛选重排',
+                    'items' => [
+                        '主筛选收成<strong>全部 / 可疑 / 正常</strong>三态，想挑脚本和爬虫的访问点一下「可疑」就出来。来源类型保留为下拉，不再占五个显眼按钮。',
+                        '地区、浏览器、系统、设备、来源都改成<strong>下拉点选</strong>，选项从库里真实出现过的值生成 —— 地区直接显示「中国 / 美国」，不用再手填国家码。',
+                        '关键词框收窄为 IP / UA / 域名 / 城市这类精确查找；所有条件可叠加，翻页不丢。',
+                    ],
+                ],
+                [
+                    'title' => '显示修正',
+                    'items' => [
+                        '统计分析里两组双栏面板之间、以及到「访问明细」之间原先贴死在一起（间距 0），现在统一为 18px，和其它面板一致。其它模块体检过，间距正常。',
+                    ],
+                ],
+                [
+                    'title' => '卡片悬停效果',
+                    'items' => [
+                        '鼠标移到链接卡片上，轮廓改为<strong>极简描边</strong>：不再抬升，描边加深到能读出分组色，投影收成一层极浅接触影。',
+                        '卡片内部原先那层中性灰换成<strong>同源的极淡组色微光</strong> —— 和描边用同一套分组色，亮暗各一档，淡而不脏。图标放大保留。',
+                    ],
+                ],
+                [
+                    'title' => '怎么升级',
+                    'items' => [
+                        '下载本版，覆盖同名文件。不要覆盖 <code>inc/config.php</code> 与 <code>data/</code>。',
+                        '升级后按一次 <kbd>Ctrl</kbd> + <kbd>F5</kbd>，让浏览器丢掉旧的 JS/CSS 缓存。',
+                    ],
+                ],
+            ],
+        ],
+        [
             'ver'  => 'V1.2.7',
             'date' => '2026-12-06',
             'lead' => '这一版把两处主动权交到你手上：搜索下拉候选词可以关掉了，访问明细也能按来源和关键词筛了 —— 满屏探测请求时，一键就能挑出真正想看的。',
@@ -611,6 +646,41 @@ function hp_changelog(): array
 function hp_changelog_en(): array
 {
     return [
+        [
+            'ver'  => 'V1.2.8',
+            'date' => '2026-12-06',
+            'lead' => 'This release is about the details that felt off: visit filters are reorganised to spot anomalies first, cramped admin panels are spaced out, and link cards now use a minimal outline plus a matching group-colour glow — clean, never muddy.',
+            'sections' => [
+                [
+                    'title' => 'Visit filters reorganised',
+                    'items' => [
+                        'The main filter is now just <strong>All / Suspicious / Normal</strong> — one click on Suspicious surfaces script and crawler visits. Source types stay as a dropdown instead of five prominent buttons.',
+                        'Region, browser, OS, device and source are all <strong>selectable dropdowns</strong> built from values actually present in your data — regions read “China / United States” instead of making you type country codes.',
+                        'The keyword box now handles only precise lookups like IP, user agent, domain and city; every condition stacks and survives pagination.',
+                    ],
+                ],
+                [
+                    'title' => 'Display fix',
+                    'items' => [
+                        'In Analytics, the two two-column groups and the gap before Visit details were stuck together at 0px spacing. They now use a consistent 18px, matching other panels. Other modules were checked and were already fine.',
+                    ],
+                ],
+                [
+                    'title' => 'Card hover effect',
+                    'items' => [
+                        'Hovering a link card now uses a <strong>minimal outline</strong>: no lift, a deeper border that reveals the group colour, and a single faint contact shadow.',
+                        'The neutral grey inside the card is replaced by a <strong>matching, very faint group-colour glow</strong> — same colour logic as the border, tuned for light and dark, present but never muddy. Icon enlargement stays.',
+                    ],
+                ],
+                [
+                    'title' => 'Upgrading',
+                    'items' => [
+                        'Download this release and overwrite the matching files. Do not overwrite <code>inc/config.php</code> or <code>data/</code>.',
+                        'After upgrading, press <kbd>Ctrl</kbd> + <kbd>F5</kbd> once so the browser drops its old JS/CSS cache.',
+                    ],
+                ],
+            ],
+        ],
         [
             'ver'  => 'V1.2.7',
             'date' => '2026-12-06',

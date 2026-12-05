@@ -1280,15 +1280,16 @@ body.hp .link {
   transition: transform .2s cubic-bezier(.2, .8, .3, 1),
               box-shadow .2s, border-color .2s;
 }
+/* 2026-12-06：常态 hover 改为「极简描边」（用户从 5 方案里选定 A）。
+   旧版是抬升 1px + 双层组色大投影，一屏白卡划过时叠出灰块、显脏。
+   现在不位移、不叠大影，把信号全交给描边：组色掺到 48%（旧版只 22%），
+   余光就能读到「这张属于哪组」，又不是纯色描边那样和图标两套彩色打架。
+   投影只留一层 --at-sh-xs 的接触影（亮 .04 / 暗 .5，令牌已按皮肤分好），
+   刚好把卡从底色上托起一点点。图标放大 + 彩色光晕保持不变。 */
 body.hp .link:hover {
-  transform: translateY(-1px);
-  /* 悬停时边框与投影里掺一点所属分组的颜色。只掺 22%，不换成组色 ——
-     卡片图标本身已经按域名着了一层色，边框再来一笔纯色就成了两套
-     打架的彩色系统；掺一点只是让「这张卡属于紫色那组」被余光读到。 */
-  border-color: color-mix(in srgb, hsl(var(--gt-h, 220) 58% 52%) 22%, var(--at-rule-2));
-  box-shadow:
-    0 2px 6px hsl(var(--gt-h, 220) 40% 35% / .05),
-    0 10px 26px -12px hsl(var(--gt-h, 220) 48% 35% / .20);
+  transform: none;
+  border-color: color-mix(in srgb, hsl(var(--gt-h, 220) 58% 52%) 48%, var(--at-rule-2));
+  box-shadow: var(--at-sh-xs);
 }
 body.hp .link:active {
   transform: translateY(0);
@@ -1508,8 +1509,9 @@ html[data-layout='grid'] body.hp .link {
 }
 html[data-layout='grid'] body.hp .link:hover {
   background: var(--at-card);
-  border-color: var(--at-rule);
-  box-shadow: var(--at-sh-sm);
+  /* 与主 hover 同一套 A 方案：描边掺组色 48% + 极浅接触影，不高高浮起 */
+  border-color: color-mix(in srgb, hsl(var(--gt-h, 220) 58% 52%) 48%, var(--at-rule-2));
+  box-shadow: var(--at-sh-xs);
   transform: none;
 }
 html[data-layout='grid'] body.hp .link:active {

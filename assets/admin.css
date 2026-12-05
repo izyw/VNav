@@ -773,6 +773,10 @@
   grid-template-columns: 1fr 1fr;
   gap: 18px;
   align-items: start;
+  /* 容器里的面板 margin 被下面清零了，容器自己得兜住块间距，
+     否则两组 .adm-cols 之间、以及它到下一块面板之间是 0px ——
+     视觉上就是「几个面板挤在一起」。 */
+  margin-bottom: 18px;
 }
 .adm-cols > .adm-panel { margin: 0; }
 
@@ -2043,10 +2047,14 @@
 /* ---------- 统计页访问明细筛选栏 ----------
    和链接列表的 .adm-filter 同一套容器；这里多一行：药丸按钮组 + 搜索框。
    两者都 flex-wrap，窄屏自然各占一行，不会挤爆。 */
-.detail-filter { align-items: flex-start; padding: 11px 12px; }
+.detail-filter { align-items: flex-start; padding: 11px 12px; gap: 8px; }
 .detail-filter .adm-range { flex-wrap: wrap; border-radius: 12px; }
 .detail-filter .adm-range-btn { min-height: 32px; min-width: 0; padding: 0 12px; border-radius: 9px; font-size: 12.5px; }
-.detail-search { flex: 1 1 240px; justify-content: flex-start; gap: 7px; }
+/* 结构化下拉复用 .adm-bulk-select 配色，只收窄宽度让一排放得下；
+   全部 flex-wrap，窄屏自然换行而不是挤爆。 */
+.detail-ctrls { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; flex: 1 1 100%; min-width: 0; }
+.detail-ctrls .adm-bulk-select { min-width: 104px; max-width: 148px; flex: 0 1 auto; }
+.detail-ctrls .adm-filter-q-input { flex: 1 1 150px; }
 .adm-filter-q-input {
   flex: 1 1 180px;
   min-width: 140px;
@@ -2063,7 +2071,7 @@
 }
 .adm-filter-q-input::placeholder { color: var(--text-3); }
 .adm-filter-q-input:focus { border-color: var(--acc); }
-.detail-search .adm-dates-go { min-height: 34px; padding: 0 13px; }
+.detail-ctrls .adm-dates-go { min-height: 34px; padding: 0 13px; }
 .detail-clear {
   display: inline-flex;
   align-items: center;
@@ -2075,6 +2083,8 @@
   white-space: nowrap;
 }
 .detail-clear:hover { color: var(--acc); }
+/* 清除链接放在药丸那一行，不再掉到下拉组下面孤零零占一行 */
+.detail-filter > .detail-clear { min-height: 32px; align-self: center; }
 /* 脚本 / 爬虫 UA 直接露原文，窄列里截断但鼠标悬停有 title 全文 */
 .tbl-ua {
   display: inline-block;

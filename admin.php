@@ -204,33 +204,56 @@ if ($tab === 'stats') {
     )->fetchAll();
 
     /* ---------- 明细筛选 ----------
-       之前明细就是一张全量流水，curl 探测、爬虫之类混在里面没法挑。
-       筛选走 URL 参数（跟时间窗同一套），服务端拼 WHERE，分页会带上。
-       f 用白名单、q 走参数绑定，杜绝拼接注入；q 里的 %/_ 去掉，
-       免得用户输入一个 % 就把整张表捞出来（搜索语义应当可预期）。 */
+       使用顺序是「先把奇怪的访问挑出来，再按维度缩小」。所以主筛选只有
+       三态（全部/可疑/正常），来源类型这类低频维度降级为下拉，和地区、
+       浏览器、系统、设备并列 —— 它们取值域固定，点选比手填快得多。
+       下拉选项取库里真实出现过的值，且不受顶部时间窗影响：否则筛完一项
+       后其它选项就消失了。所有参数走白名单，q 走绑定；q 里去掉 %/_，
+       免得输一个 % 把整张表捞出来。 */
     $f = (string)($_GET['f'] ?? 'all');
-    $fKinds = ['all', 'odd', 'direct', 'search', 'social', 'referral', 'internal'];
-    if (!in_array($f, $fKinds, true)) $f = 'all';
+    if (!in_array($f, ['all', 'odd', 'normal'], true)) $f = 'all';
     $q = mb_substr(trim((string)($_GET['q'] ?? '')), 0, 80);
 
-    $detailWhere  = 'is_admin = 0';
-    $detailArgs   = [];
-    if ($f === 'odd') {
-        /* 可疑访问：脚本 / 爬虫 UA，或 UA 解析不出浏览器（browser=其他）。
-           常见探测器的标识都列上；bot 这类短词容易误伤，靠 curl/
-           spider/crawler 这些明确的词命中即可。 */
-        $detailWhere .= " AND (browser = '其他' OR ua LIKE '%curl%'
-            OR ua LIKE '%wget%' OR ua LIKE '%spider%' OR ua LIKE '%crawler%'
-            OR ua LIKE '%python%' OR ua LIKE '%postman%' OR ua LIKE '%scrapy%'
-            OR ua LIKE '%Go-http-client%')";
-    } elseif ($f !== 'all') {
-        $detailWhere .= ' AND ref_kind = ?';
-        $detailArgs[] = $f;
+    // 维度 → 列名。选项从全表 distinct，不受时间窗限制
+    $filterCols = ['co' => 'country', 'br' => 'browser', 'os' => 'os',
+                   'dv' => 'device', 'sk' => 'ref_kind'];
+    $filterOpts = [];
+    foreach ($filterCols as $fk => $col) {
+        $filterOpts[$fk] = $pdo->query(
+            "SELECT DISTINCT $col FROM visits WHERE is_admin = 0 AND $col <> '' ORDER BY $col"
+        )->fetchAll(PDO::FETCH_COLUMN);
     }
+
+    $detailWhere = 'is_admin = 0';
+    $detailArgs  = [];
+
+    /* 可疑：脚本 / 爬虫 UA，或解析不出浏览器。正常是可疑的补集。
+       只列明确标识（curl/spider/python…），bot 这种短词容易误伤。 */
+    $oddCond = "(browser = '其他' OR ua LIKE '%curl%' OR ua LIKE '%wget%'
+        OR ua LIKE '%spider%' OR ua LIKE '%crawler%' OR ua LIKE '%python%'
+        OR ua LIKE '%postman%' OR ua LIKE '%scrapy%' OR ua LIKE '%Go-http-client%')";
+    if ($f === 'odd') $detailWhere .= " AND $oddCond";
+    elseif ($f === 'normal') $detailWhere .= " AND NOT $oddCond";
+
+    // 下拉维度：只认库里真实出现过的值
+    $filters = [];
+    foreach ($filterCols as $fk => $col) {
+        $val = trim((string)($_GET[$fk] ?? ''));
+        if ($val === '' || !in_array($val, $filterOpts[$fk], true)) continue;
+        $detailWhere .= " AND $col = ?";
+        $detailArgs[] = $val;
+        $filters[$fk] = $val;
+    }
+    // 地区未知单独一档（country 为空），不用靠猜关键词
+    if (($_GET['co'] ?? '') === '__none__') {
+        $detailWhere .= " AND (country = '' OR country IS NULL)";
+        $filters['co'] = '__none__';
+    }
+
     if ($q !== '') {
         $like = '%' . str_replace(['%', '_'], '', $q) . '%';
         $detailWhere .= " AND (ip LIKE ? OR ua LIKE ? OR ref_host LIKE ?
-            OR country LIKE ? OR region LIKE ? OR city LIKE ? OR browser LIKE ?)";
+            OR region LIKE ? OR city LIKE ? OR isp LIKE ? OR path LIKE ?)";
         $detailArgs = array_merge($detailArgs, array_fill(0, 7, $like));
     }
 
@@ -258,7 +281,7 @@ if ($tab === 'stats') {
         'days', 'pv', 'uv', 'pvToday', 'uvToday', 'daily', 'topLinks',
         'totalClicks', 'refKinds', 'refHosts', 'countries', 'visitorCountries',
         'browsers', 'oses', 'devices', 'rows', 'page', 'pages', 'allVisits',
-        'filteredVisits', 'f', 'q',
+        'filteredVisits', 'f', 'q', 'filterOpts', 'filters', 'filterCols',
         'rangeLabel', 'custom', 'from', 'to'
     );
     $stats['geo'] = hp_geo_status();
@@ -359,10 +382,10 @@ $favDefault = hp_logo_favicon();
 <link rel="icon" href="<?= hp_site_logo() !== '' ? h(hp_site_logo()) : h($favDefault) ?>">
 <link rel="preload" href="assets/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/instrument.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/app.css?v=48">
-<link rel="stylesheet" href="assets/skin-atlas.css?v=56">
+<link rel="stylesheet" href="assets/app.css?v=49">
+<link rel="stylesheet" href="assets/skin-atlas.css?v=57">
 <link rel="stylesheet" href="assets/skin-frame.css?v=54">
-<link rel="stylesheet" href="assets/admin.css?v=62">
+<link rel="stylesheet" href="assets/admin.css?v=64">
 </head>
 <body class="adm-body">
 
@@ -1158,24 +1181,45 @@ $favDefault = hp_logo_favicon();
           'direct' => '直接访问', 'search' => '搜索引擎', 'social' => '社交平台',
           'referral' => '外部链接', 'internal' => '站内跳转',
       ];
-      /* 明细筛选按钮：全部 / 可疑 / 五种来源。标签与 URL 值一一对应。 */
-      $detailFilters = [
-          'all'      => hp_t('全部', 'All'),
-          'odd'      => hp_t('可疑访问', 'Suspicious'),
-          'direct'   => hp_t('直接', 'Direct'),
-          'search'   => hp_t('搜索', 'Search'),
-          'social'   => hp_t('社交', 'Social'),
-          'referral' => hp_t('外链', 'Referral'),
-          'internal' => hp_t('站内', 'Internal'),
+      /* 主筛选三态：把「挑奇怪访问」放第一位，来源类型降级到下拉。 */
+      $detailModes = [
+          'all'    => hp_t('全部', 'All'),
+          'odd'    => hp_t('可疑访问', 'Suspicious'),
+          'normal' => hp_t('正常访问', 'Normal'),
       ];
-      /* 时间窗 + 现有筛选值，拼进每个筛选按钮 / 分页链接，翻页不丢条件。
-         直接输出到 HTML 属性，所以用 &amp; 分隔（浏览器解析回 &）。 */
-      $winRaw = $stats['custom']
-          ? 'from=' . urlencode(date('Y-m-d', $stats['from']))
-            . '&amp;to=' . urlencode(date('Y-m-d', $stats['to'] ?: time()))
-          : 'days=' . (int)$stats['days'];
-      $suffixRaw = ($stats['f'] !== 'all' ? '&amp;f=' . urlencode($stats['f']) : '')
-          . ($stats['q'] !== '' ? '&amp;q=' . urlencode($stats['q']) : '');
+      $selAllLabel = [
+          'co' => hp_t('全部地区', 'All regions'),
+          'br' => hp_t('全部浏览器', 'All browsers'),
+          'os' => hp_t('全部系统', 'All systems'),
+          'dv' => hp_t('全部设备', 'All devices'),
+          'sk' => hp_t('全部来源', 'All sources'),
+      ];
+      /* 生成下拉选项，当前值加 selected。h() 已做 HTML 转义。 */
+      $selOpt = static function(string $key, string $value, string $label) use ($stats): string {
+          $on = ($stats['filters'][$key] ?? '') === $value ? ' selected' : '';
+          return '<option value="' . h($value) . '"' . $on . '>' . h($label) . '</option>';
+      };
+      /* 时间窗 + 当前筛选 → URL。药丸链接与分页共用，翻页不丢条件。 */
+      $baseQ = ['tab' => 'stats'];
+      if ($stats['custom']) {
+          $baseQ['from'] = date('Y-m-d', $stats['from']);
+          $baseQ['to']   = date('Y-m-d', $stats['to'] ?: time());
+      } else {
+          $baseQ['days'] = (int)$stats['days'];
+      }
+      $detailUrl = static function(array $over = []) use ($baseQ, $stats): string {
+          $p = $baseQ;
+          $p['f'] = $stats['f'];
+          foreach ($stats['filters'] as $k => $v) $p[$k] = $v;
+          if ($stats['q'] !== '') $p['q'] = $stats['q'];
+          foreach ($over as $k => $v) {
+              if ($v === '') unset($p[$k]);
+              else $p[$k] = $v;
+          }
+          if (($p['f'] ?? '') === 'all') unset($p['f']);
+          return '?' . h(http_build_query($p));
+      };
+      $clearUrl = '?' . h(http_build_query($baseQ));
       $maxDaily = max(1, max($stats['daily'] ?: [1]));
       $pct = static fn(int $n, int $total): int => $total > 0 ? (int)round($n / $total * 100) : 0;
       ?>
@@ -1414,17 +1458,21 @@ $favDefault = hp_logo_favicon();
           </div>
         </div>
 
-        <?php /* 明细筛选栏：药丸按钮复用统计页头部的 adm-range 样式，视觉一致；
-                 搜索框提交后 f 作为隐藏字段带上，两个条件可叠加。 */ ?>
+        <?php /* 明细筛选栏：主筛选三态突出「挑奇怪访问」；地区/浏览器/系统/
+                 设备/来源改成下拉直接选，不再手填国家码。改下拉自动提交，
+                 关键词框回车或点「筛选」提交，f 用隐藏字段保持。 */ ?>
         <div class="adm-filter detail-filter">
-          <div class="adm-range" role="group" aria-label="<?= hp_t('访问来源筛选', 'Filter visits by source') ?>">
-            <?php foreach ($detailFilters as $fk => $flabel): ?>
+          <div class="adm-range" role="group" aria-label="<?= hp_t('访问性质筛选', 'Filter visits by nature') ?>">
+            <?php foreach ($detailModes as $fk => $flabel): ?>
               <a class="adm-range-btn<?= $stats['f'] === $fk ? ' is-on' : '' ?>"
-                 href="?tab=stats&amp;<?= $winRaw ?>&amp;f=<?= h($fk) ?><?= $stats['q'] !== '' ? '&amp;q=' . h(urlencode($stats['q'])) : '' ?>"
+                 href="<?= $detailUrl(['f' => $fk]) ?>"
                  <?= $stats['f'] === $fk ? 'aria-current="true"' : '' ?>><?= h($flabel) ?></a>
             <?php endforeach; ?>
           </div>
-          <form class="adm-dates detail-search" method="get" action="">
+          <?php if ($stats['q'] !== '' || $stats['f'] !== 'all' || $stats['filters']): ?>
+            <a class="detail-clear" href="<?= $clearUrl ?>"><?= hp_t('清除', 'Clear') ?></a>
+          <?php endif; ?>
+          <form class="detail-ctrls" method="get" action="">
             <input type="hidden" name="tab" value="stats">
             <?php if ($stats['custom']): ?>
               <input type="hidden" name="from" value="<?= h(date('Y-m-d', $stats['from'])) ?>">
@@ -1432,17 +1480,44 @@ $favDefault = hp_logo_favicon();
             <?php else: ?>
               <input type="hidden" name="days" value="<?= (int)$stats['days'] ?>">
             <?php endif; ?>
-            <?php if ($stats['f'] !== 'all'): ?>
-              <input type="hidden" name="f" value="<?= h($stats['f']) ?>">
-            <?php endif; ?>
+            <input type="hidden" name="f" value="<?= h($stats['f']) ?>">
+
+            <select class="adm-bulk-select" name="co" onchange="this.form.submit()"
+                    aria-label="<?= hp_t('按地区筛选', 'Filter by region') ?>">
+              <option value=""><?= h($selAllLabel['co']) ?></option>
+              <?= $selOpt('co', '__none__', hp_t('地区未知', 'Unknown region')) ?>
+              <?php foreach ($stats['filterOpts']['co'] as $cc) echo $selOpt('co', $cc, hp_country_name($cc)); ?>
+            </select>
+
+            <select class="adm-bulk-select" name="br" onchange="this.form.submit()"
+                    aria-label="<?= hp_t('按浏览器筛选', 'Filter by browser') ?>">
+              <option value=""><?= h($selAllLabel['br']) ?></option>
+              <?php foreach ($stats['filterOpts']['br'] as $bv) echo $selOpt('br', $bv, $bv); ?>
+            </select>
+
+            <select class="adm-bulk-select" name="os" onchange="this.form.submit()"
+                    aria-label="<?= hp_t('按系统筛选', 'Filter by OS') ?>">
+              <option value=""><?= h($selAllLabel['os']) ?></option>
+              <?php foreach ($stats['filterOpts']['os'] as $ov) echo $selOpt('os', $ov, $ov); ?>
+            </select>
+
+            <select class="adm-bulk-select" name="dv" onchange="this.form.submit()"
+                    aria-label="<?= hp_t('按设备筛选', 'Filter by device') ?>">
+              <option value=""><?= h($selAllLabel['dv']) ?></option>
+              <?php foreach ($stats['filterOpts']['dv'] as $dv) echo $selOpt('dv', $dv, $dv); ?>
+            </select>
+
+            <select class="adm-bulk-select" name="sk" onchange="this.form.submit()"
+                    aria-label="<?= hp_t('按来源筛选', 'Filter by source') ?>">
+              <option value=""><?= h($selAllLabel['sk']) ?></option>
+              <?php foreach ($stats['filterOpts']['sk'] as $rk) echo $selOpt('sk', $rk, $kindLabel[$rk] ?? $rk); ?>
+            </select>
+
             <label class="sr-only" for="vq"><?= hp_t('筛选访问', 'Filter visits') ?></label>
             <input class="adm-filter-q-input" id="vq" name="q" type="search"
-                   placeholder="<?= hp_t('IP / UA / 来源 / 地区', 'IP / UA / Source / Region') ?>"
+                   placeholder="<?= hp_t('IP / UA / 域名 / 城市', 'IP / UA / Host / City') ?>"
                    value="<?= h($stats['q']) ?>" autocomplete="off" spellcheck="false">
             <button class="btn-ghost adm-dates-go" type="submit"><?= hp_t('筛选', 'Filter') ?></button>
-            <?php if ($stats['q'] !== '' || $stats['f'] !== 'all'): ?>
-              <a class="detail-clear" href="?tab=stats&amp;<?= $winRaw ?>"><?= hp_t('清除', 'Clear') ?></a>
-            <?php endif; ?>
           </form>
         </div>
 
@@ -1488,12 +1563,11 @@ $favDefault = hp_logo_favicon();
           <?php if ($stats['pages'] > 1): ?>
             <nav class="pager" aria-label="分页">
               <?php
-              /* 翻页只带时间窗与页码，别把会话里无关的东西拖进来。
-                 自定义区间时带 from/to —— 否则一翻页就掉回近 30 天。 */
-              $win = $winRaw . $suffixRaw;   // 时间窗 + 筛选条件，翻页不丢
+              /* 翻页沿用当前时间窗与全部筛选条件。$detailUrl 已把
+                 f / 下拉 / 关键词组合好，这里只加页码即可。 */
               $mk = static fn(int $p, string $lb, bool $on = false) =>
                   '<a class="pager-btn' . ($on ? ' is-on' : '') . '"'
-                  . ' href="?tab=stats&amp;' . $win . '&amp;p=' . $p . '"'
+                  . ' href="' . $detailUrl(['p' => $p]) . '"'
                   . ($on ? ' aria-current="page"' : '') . '>' . $lb . '</a>';
               if ($stats['page'] > 1) echo $mk($stats['page'] - 1, hp_t('← 上一页', '← Prev'));
               $lo = max(1, $stats['page'] - 2);

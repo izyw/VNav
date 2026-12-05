@@ -226,7 +226,7 @@ hp_log_visit(false, '/');
          对 Bricolage 恒为 false —— 这两个字体从没被真正用上。
          @font-face 定义保留（后台等非皮肤页仍可能引用），但只有实际
          用到才会下载，preload 等于每次白下 71KB。 */ ?>
-<link rel="stylesheet" href="assets/app.css?v=61">
+<link rel="stylesheet" href="assets/app.css?v=62">
 <?php /* 主页视觉系统叠在 app.css 之后。app.css 是后台与登录页共用的底座
           （设计令牌 + 按钮 + 表单），不能在上面重写主页样式，否则会连带
           改坏后台。所以主页的推倒重来单独落在 home.css，全部规则挂在
@@ -240,13 +240,13 @@ hp_log_visit(false, '/');
          两套全下等于每次白费一套（gzip 后 13~30KB）。
          切到另一系时，ui.js 会动态补载对应 CSS（见下方 data-skin-css）。 */ ?>
 <?php $__skinCss = str_starts_with($theme, 'frame') ? 'frame' : 'atlas'; ?>
-<link rel="stylesheet" href="assets/skin-<?= $__skinCss ?>.css?v=<?= $__skinCss === 'frame' ? '72' : '67' ?>" data-skin-css="<?= $__skinCss ?>">
+<link rel="stylesheet" href="assets/skin-<?= $__skinCss ?>.css?v=<?= $__skinCss === 'frame' ? '72' : '69' ?>" data-skin-css="<?= $__skinCss ?>">
 <script>
 /* 记录当前已加载的皮肤系，供切换时判断是否要补载另一套。
    放在 body 之前，ui.js 执行时已可用。 */
 window.__VNAV_SKIN_CSS = <?= json_encode($__skinCss) ?>;
 window.__VNAV_SKIN_HREF = {
-  atlas: 'assets/skin-atlas.css?v=68',
+  atlas: 'assets/skin-atlas.css?v=69',
   frame: 'assets/skin-frame.css?v=72'
 };
 </script>

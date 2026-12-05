@@ -1042,17 +1042,33 @@ html[data-gnav='tab'] .group { margin-bottom: 0; }
   transition: transform .22s var(--ease-out), border-color .22s, background .22s, box-shadow .22s;
   overflow: hidden;
 }
-/* 悬停时左上角透出一层中性灰，不抢标题的可读性。
-   原先用的是强调色（默认蓝），跟整体灰度配色不搭；改用固定灰，
-   明暗皮肤下都是灰调，也不再随用户换强调色而变色。 */
+/* 悬停时左上角透出一层极淡组色微光——和 A 极简描边同一套组色逻辑（--gt-h
+   由分组容器继承），内外同源。原先这层是「无意义的固定灰」，在浅卡上发脏、
+   又和描边的组色打架；换成组色后淡到 .15，只借一点分组色把卡片托起，不抢标题。
+   ⚠️ 下面这条 background 必须直接写在 .link::before 上，不能用 html 级变量中转：
+   --gt-h 定义在分组容器上，提到 html 求值会取不到而兜底成蓝（每张卡一个组色就丢了）。
+   亮度/透明度亮暗各一档，暗底上 55% 会闷，提到 62%，见紧随其后的暗色覆盖。 */
 .link::before {
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(120% 100% at 0% 0%, rgba(122, 124, 130, .16), transparent 62%);
+  background: radial-gradient(120% 100% at 0% 0%, hsl(var(--gt-h, 220) 60% 55% / .15), transparent 60%);
   opacity: 0;
   transition: opacity .26s;
   pointer-events: none;
+}
+/* 暗色主题：组色微光提亮到 62%、透明度 .16，否则压在石墨底上发闷看不见。
+   四套皮肤全覆盖；auto 跟随系统在系统偏好暗色时同样走这一档。 */
+html[data-theme='atlas-dark'] .link::before,
+html[data-theme='frame-dark'] .link::before,
+html[data-theme='night'] .link::before,
+html[data-theme='cyber'] .link::before {
+  background: radial-gradient(120% 100% at 0% 0%, hsl(var(--gt-h, 220) 62% 62% / .16), transparent 60%);
+}
+@media (prefers-color-scheme: dark) {
+  html[data-theme='auto'] .link::before {
+    background: radial-gradient(120% 100% at 0% 0%, hsl(var(--gt-h, 220) 62% 62% / .16), transparent 60%);
+  }
 }
 .link:hover {
   transform: translateY(-2px);
