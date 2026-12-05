@@ -208,6 +208,7 @@ return [
     '不是有效网址' => 'Not a valid URL',
     '库里已经有了' => 'Already in your library',
     '和上面重复' => 'Duplicate of a line above',
+    '超出单次上限，请分批添加' => 'Over the per-add limit — please add in batches',
     '移除这一行' => 'Remove this line',
     '隐藏中，点击改为公开' => 'Hidden — click to make public',
     '公开，点击隐藏' => 'Public — click to hide',

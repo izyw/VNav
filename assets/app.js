@@ -498,6 +498,11 @@
     }
     function manyKey(url) { return String(url || '').replace(/\/+$/, '').toLowerCase(); }
 
+    /* 与 api.php 的 VNAV_ADD_MANY_LIMIT 保持一致。前端就地截断，让提示数字、
+       按钮文字、实际提交三者永远吻合 —— 否则用户填 150 行看到「可添加 150 条」，
+       点下去后端却整批拒绝、一条都进不去。 */
+    const MANY_LIMIT = 100;
+
     function parseMany(text) {
       const seen = new Set();
       const existing = new Set(
@@ -506,6 +511,7 @@
           .filter(Boolean)
       );
       const out = [];
+      let validCount = 0;
       String(text || '').split(/\r?\n/).forEach((rawText, idx) => {
         const line = rawText.trim().replace(/^[\s>*-]*(?:\d+[.、)]\s*)?/, '').trim();
         if (!line || line.length > 2048) return;
@@ -515,6 +521,11 @@
         if (existing.has(key)) { out.push({ url, raw: line, rawText, line: idx + 1, invalid: true, note: '库里已经有了' }); return; }
         if (seen.has(key)) { out.push({ url, raw: line, rawText, line: idx + 1, invalid: true, note: '和上面重复' }); return; }
         seen.add(key);
+        if (validCount >= MANY_LIMIT) {
+          out.push({ url, raw: line, rawText, line: idx + 1, invalid: true, note: '超出单次上限，请分批添加' });
+          return;
+        }
+        validCount++;
         out.push({ url, raw: line, rawText, line: idx + 1, host: hostShort(url), title: guessTitle(url) });
       });
       return out;
@@ -1439,6 +1450,15 @@
   /* ==================================================================
      8. 编辑模式：拖动排序 + Alt+↑↓ 移动
      ================================================================== */
+  /* 焦点是否落在可输入控件里 —— Ctrl+V 粘贴浮层、Ctrl+Z 撤销、Esc 退出编辑、
+     方向键选卡这些快捷键都要先排除打字场景。ui.js 里有同款判断，
+     但 app.js 一直在调用却没定义，按这些键就抛 ReferenceError。 */
+  function isTyping() {
+    const el = document.activeElement;
+    if (!el) return false;
+    return /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName || '') || el.isContentEditable === true;
+  }
+
   let editing = false;
   let selected = null;
 
