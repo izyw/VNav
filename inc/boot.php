@@ -185,6 +185,44 @@ function h(?string $s): string
     return $out;
 }
 
+/** 品牌标记（Vnav logo）：蓝渐变圆角方框 + 对称白 V。
+ *  全站唯一真源 —— favicon、顶栏、后台预览都从这里取，杜绝三套造型并存。
+ *  放在已有文件 boot.php 里（三页都 require），升级包覆盖它即全站生效，
+ *  不依赖新增资源文件。
+ *  图形参数：32 网格，圆角 rx=7，V 两笔对称、圆头圆角。 */
+function hp_logo_shapes(string $gradId): string
+{
+    return '<defs><linearGradient id=\'' . $gradId . '\' x1=\'0\' y1=\'0\' x2=\'1\' y2=\'1\'>'
+        . '<stop offset=\'0\' stop-color=\'#0B84FF\'/><stop offset=\'1\' stop-color=\'#0052B4\'/>'
+        . '</linearGradient></defs>'
+        . '<rect width=\'32\' height=\'32\' rx=\'7\' fill=\'url(#' . $gradId . ')\'/>'
+        . '<path d=\'M9 9.5 L16 23.5 L23 9.5\' fill=\'none\' stroke=\'#fff\' stroke-width=\'3.4\' '
+        . 'stroke-linecap=\'round\' stroke-linejoin=\'round\'/>';
+}
+
+/** 默认 favicon 的 data URI。站点没设自定义图标时用它。 */
+function hp_logo_favicon(): string
+{
+    $svg = '<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 32 32\'>'
+        . hp_logo_shapes('vnavFav') . '</svg>';
+    return 'data:image/svg+xml,' . str_replace('#', '%23', $svg);
+}
+
+/** 顶栏 brand-mark 的内联标记。默认态不再跟随强调色，固定品牌蓝。 */
+function hp_logo_mark(): string
+{
+    return '<span class=\'brand-mark\' style=\'background:none;box-shadow:none;overflow:hidden\' aria-hidden=\'true\'>'
+        . '<svg viewBox=\'0 0 32 32\' width=\'100%\' height=\'100%\' style=\'display:block;width:100%;height:100%\'>'
+        . hp_logo_shapes('vnavMark') . '</svg></span>';
+}
+
+/** 后台外观页预览用的内联标记（撑满 56px 预览方块）。 */
+function hp_logo_preview(): string
+{
+    return '<svg viewBox=\'0 0 32 32\' width=\'100%\' height=\'100%\' style=\'display:block;width:100%;height:100%\' aria-hidden=\'true\'>'
+        . hp_logo_shapes('vnavPreview') . '</svg>';
+}
+
 function now(): string
 {
     return date('Y-m-d H:i:s');

@@ -225,9 +225,9 @@ hp_log_visit(false, '/');
 <title><?= h($title) ?></title>
 <link rel="icon" href="<?php
   /* 站点图标：后台「基本信息」里设过就用那张图（原生 favicon 也一起换），
-     没设才回落到内置的勾形标记。 */
+     没设才回落到内置品牌标记（boot.php 的单一真源）。 */
   $__fav = hp_site_logo();
-  echo $__fav !== '' ? h($__fav) : "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23F0B429'/><path d='M9 16.5l4.5 4.5L23 11' stroke='%23241500' stroke-width='3.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>";
+  echo $__fav !== '' ? h($__fav) : hp_logo_favicon();
 ?>">
 <?php /* 不预载 bricolage/instrument 两个 woff2（省 71KB）：
          五套皮肤全部把 --font-display/--font-body 覆盖成系统字体栈
@@ -404,9 +404,7 @@ if ($__isAdmin) {
         <img src="<?= h($__logo) ?>" width="28" height="28" alt="" decoding="async">
       </span>
     <?php else: ?>
-      <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4 4L19 7"/></svg>
-      </span>
+      <?= hp_logo_mark() ?>
     <?php endif; ?>
     <span class="brand-text"><?= h($title) ?></span>
   </a>

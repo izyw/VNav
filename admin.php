@@ -296,15 +296,12 @@ if ($tab === 'upgrade' || $tab === 'security') {
     ];
 }
 
-/* 内置图标（勾形）的两种形式，都放在这一处：
+/* 内置品牌标记（boot.php 单一真源）的两种形式，都放在这一处：
    · $favDefault 给 <link rel="icon"> 与预览区的 data 属性（恢复默认时 JS 要读）
-   · $logoMarkup 是外观页预览用的那把 24 网格描边 svg
+   · 外观页预览与顶栏标记走 hp_logo_preview() / hp_logo_mark()
    页面上可能已经在用自定义图标，那时 DOM 里渲染的是用户的图 ——
    所以「默认长什么样」必须由 PHP 另存一份交给 JS，不能靠读当前 DOM。 */
-$favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'>"
-    . "<rect width='32' height='32' rx='8' fill='%23F0B429'/>"
-    . "<path d='M9 16.5l4.5 4.5L23 11' stroke='%23241500' stroke-width='3.2' fill='none' "
-    . "stroke-linecap='round' stroke-linejoin='round'/></svg>";
+$favDefault = hp_logo_favicon();
 ?>
 <!DOCTYPE html>
 <html lang="<?= hp_lang_attr() ?>" data-theme="<?= h(hp_skin_safe(setting('theme', 'atlas'))) ?>" data-accent="<?= h(setting('accent', 'amber')) ?>">
@@ -341,9 +338,7 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
           <img src="<?= h($__logo) ?>" width="30" height="30" alt="" decoding="async">
         </span>
       <?php else: ?>
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4 4L19 7"/></svg>
-        </span>
+        <?= hp_logo_mark() ?>
       <?php endif; ?>
       <span>Vnav</span>
       <span class="adm-ver"><?= h(hp_version()) ?></span>
@@ -925,11 +920,11 @@ $favDefault = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBo
               <?php if ($curLogo !== ''): ?>
                 <img src="<?= h($curLogo) ?>" width="56" height="56" alt="当前站点图标" decoding="async">
               <?php else: ?>
-                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4L19 7"/></svg>
+                <?= hp_logo_preview() ?>
               <?php endif; ?>
             </div>
             <template id="logoFallback">
-              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4L19 7"/></svg>
+              <?= hp_logo_preview() ?>
             </template>
             <div class="logo-main">
               <p class="f-label">站点图标</p>
