@@ -255,7 +255,7 @@ hp_log_visit(false, '/');
    放在 body 之前，ui.js 执行时已可用。 */
 window.__VNAV_SKIN_CSS = <?= json_encode($__skinCss) ?>;
 window.__VNAV_SKIN_HREF = {
-  atlas: 'assets/skin-atlas.css?v=67',
+  atlas: 'assets/skin-atlas.css?v=68',
   frame: 'assets/skin-frame.css?v=72'
 };
 </script>

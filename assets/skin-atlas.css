@@ -54,6 +54,11 @@ html[data-theme='auto'] {
   --at-scrim:    rgba(245, 245, 247, .68);
   /* 侧栏是三层里最深的一面 —— 它比主区更深，白色卡片才有浮起感。 */
   --at-nav-bg:   #e8eaed;
+  /* 顶栏底色独立成一个语义变量：亮底时必须与外壳(--at-paper)齐平。
+     之前直接用 --at-paper-hi（比外壳还亮 2%），顶栏成了一条白带，
+     把「外壳→主区→侧栏」的灰阶递进从中间打断。单独命名也方便暗底
+     保留原来的浮起感（暗底版在下面另设），两套意图一眼可读。 */
+  --at-bar-bg:   var(--at-paper);
 
   /* 阴影退到第二线：静止态只靠边框分层，投影只在悬停与浮层出现。
      参考项目里没有一个是「静止也带明显阴影」的 —— 那会让白卡在浅底上
@@ -166,6 +171,9 @@ html[data-theme='atlas-dark'] {
   --at-accent-s: rgba(10, 132, 255, .16);
   --at-scrim:    rgba(11, 11, 13, .66);
   --at-nav-bg:   #07070a;
+  /* 暗底顶栏保持原来的亮度：深色界面里顶栏需要比外壳浮起一档，
+     才压得住下面滚上来的内容。只调亮底，不动暗底。 */
+  --at-bar-bg:   var(--at-paper-hi);
 
   --at-sh-xs: 0 1px 2px rgba(0, 0, 0, .5);
   --at-sh-sm: 0 1px 3px rgba(0, 0, 0, .55), 0 2px 6px -2px rgba(0, 0, 0, .45);
@@ -261,6 +269,7 @@ html[data-theme='atlas-dark'][data-accent] {
     --at-accent-s: rgba(10, 132, 255, .16);
     --at-scrim:    rgba(11, 11, 13, .66);
     --at-nav-bg:   #07070a;
+    --at-bar-bg:   var(--at-paper-hi);
 
     --at-sh-xs: 0 1px 2px rgba(0, 0, 0, .5);
     --at-sh-sm: 0 1px 3px rgba(0, 0, 0, .55), 0 2px 6px -2px rgba(0, 0, 0, .45);
@@ -374,7 +383,7 @@ body.hp .topbar {
      而下面的侧栏已经跟着框居中到 120px 处 —— 一上一下两条基准线。 */
   padding: 0 max(var(--pad-x), calc((100% - var(--hp-maxw)) / 2 + var(--pad-x)));
   gap: 20px;
-  background: color-mix(in srgb, var(--at-paper-hi) 86%, transparent);
+  background: color-mix(in srgb, var(--at-bar-bg) 86%, transparent);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   border-bottom: 1px solid var(--at-rule);
@@ -382,7 +391,7 @@ body.hp .topbar {
   transition: background .24s, border-color .24s, box-shadow .24s;
 }
 body.hp.is-scrolled .topbar {
-  background: color-mix(in srgb, var(--at-paper-hi) 92%, transparent);
+  background: color-mix(in srgb, var(--at-bar-bg) 92%, transparent);
   border-bottom-color: var(--at-rule-2);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, .55),
@@ -833,7 +842,7 @@ body.hp .gnav--tab {
   transition: background .24s, border-color .24s;
 }
 body.hp.is-scrolled .gnav--tab {
-  background: color-mix(in srgb, var(--at-paper-hi) 78%, transparent);
+  background: color-mix(in srgb, var(--at-bar-bg) 78%, transparent);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   border-bottom-color: var(--at-rule);
@@ -1876,7 +1885,9 @@ body.hp ::selection {
     padding: 8px var(--pad-x);
     border-right: 0;
     border-bottom: 1px solid var(--at-rule);
-    background: color-mix(in srgb, var(--at-paper-hi) 82%, transparent);
+    /* 与顶栏同源：顶栏已回到外壳色，这条分组栏跟着用侧栏灰，
+       才不会变成「近白条压在近白顶栏下、下面是灰主区」的倒挂。 */
+    background: color-mix(in srgb, var(--at-nav-bg) 88%, transparent);
     backdrop-filter: saturate(180%) blur(20px);
     -webkit-backdrop-filter: saturate(180%) blur(20px);
     box-shadow: none;
