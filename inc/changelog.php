@@ -31,6 +31,35 @@ function hp_changelog(): array
        自己没参与过的修订历史。以后每发一版，在最前面加一条即可。 */
     return [
         [
+            'ver'  => 'V1.2.7',
+            'date' => '2026-12-06',
+            'lead' => '这一版把两处主动权交到你手上：搜索下拉候选词可以关掉了，访问明细也能按来源和关键词筛了 —— 满屏探测请求时，一键就能挑出真正想看的。',
+            'sections' => [
+                [
+                    'title' => '搜索候选词开关',
+                    'items' => [
+                        '后台「外观偏好 → 行为」新增<strong>搜索候选词推荐</strong>开关，默认开启，和以前一样。',
+                        '打字时下拉会显示搜索引擎给的候选词，代价是随输入发请求。介意这点开销就关掉 —— 关掉后不再发请求、不弹下拉，打字和回车搜索照常。',
+                    ],
+                ],
+                [
+                    'title' => '访问明细筛选',
+                    'items' => [
+                        '统计分析里的「访问明细」不再是一整本流水账。顶部多了<strong>可疑 / 直接 / 搜索 / 社交 / 外链 / 站内</strong>快捷筛选，还有一个关键词框，可按 IP、UA、来源域名、地区搜。',
+                        '「可疑」一键挑出脚本和爬虫的访问（curl、python、Go-http-client 等）。这类记录的环境列现在直接显示 UA 原文，不再是一句看不懂的「其他 / 其他」。',
+                        '筛选条件会跟着翻页保留；顶部显示「筛出 N / 共 M 条」，点「清除」回到全部。',
+                    ],
+                ],
+                [
+                    'title' => '怎么升级',
+                    'items' => [
+                        '下载本版，覆盖同名文件。不要覆盖 <code>inc/config.php</code> 与 <code>data/</code>。',
+                        '升级后按一次 <kbd>Ctrl</kbd> + <kbd>F5</kbd>，让浏览器丢掉旧的 JS/CSS 缓存。',
+                    ],
+                ],
+            ],
+        ],
+        [
             'ver'  => 'V1.2.6',
             'date' => '2026-12-05',
             'lead' => '这一版把「一批网址入库」做顺了：主页快速添加多了批量粘贴，一次贴多行，逐条改名称、分组和隐藏；主页勾选卡片后也能直接隐藏或取消隐藏，不用再跑后台。',
@@ -582,6 +611,35 @@ function hp_changelog(): array
 function hp_changelog_en(): array
 {
     return [
+        [
+            'ver'  => 'V1.2.7',
+            'date' => '2026-12-06',
+            'lead' => 'This release puts you in control in two places: search suggestions can now be turned off, and visit details can be filtered by source or keyword — so when your log is full of bot probes, one click shows only what matters.',
+            'sections' => [
+                [
+                    'title' => 'Search suggestions switch',
+                    'items' => [
+                        'A new <strong>Search suggestions</strong> switch lives under Appearance → Behaviour. It is on by default, just like before.',
+                        'While you type, the dropdown offers engine suggestions — at the cost of a request per keystroke. Mind the extra traffic? Turn it off: no more requests, no dropdown, while typing and pressing Enter still work.',
+                    ],
+                ],
+                [
+                    'title' => 'Visit detail filters',
+                    'items' => [
+                        'Visit details in Analytics are no longer one long raw log. Quick filters for <strong>Suspicious / Direct / Search / Social / Referral / Internal</strong> sit on top, plus a keyword box for IP, user agent, referrer host and region.',
+                        '「Suspicious」surfaces script and crawler visits (curl, python, Go-http-client and friends). Those rows now show the raw user agent in the environment column instead of an unhelpful “Other / Other”.',
+                        'Filters persist across pages; a “N of M visits” count and a Clear link bring you back to everything.',
+                    ],
+                ],
+                [
+                    'title' => 'Upgrading',
+                    'items' => [
+                        'Download this release and overwrite the matching files. Do not overwrite <code>inc/config.php</code> or <code>data/</code>.',
+                        'After upgrading, press <kbd>Ctrl</kbd> + <kbd>F5</kbd> once so the browser drops its old JS/CSS cache.',
+                    ],
+                ],
+            ],
+        ],
         [
             'ver'  => 'V1.2.6',
             'date' => '2026-12-05',

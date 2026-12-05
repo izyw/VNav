@@ -1,10 +1,10 @@
 <div align="center">
-  <img src="docs/logo.svg" width="92" height="92" alt="Vnav">
-  <h1>Vnav</h1>
+  <img src="docs/logo.svg" width="92" height="92" alt="VNav">
+  <h1>VNav</h1>
   <p><strong>可能是最好用的开源上网导航（浏览器起始页）</strong><br>
   把常用站点摆成一屏，一个 PHP 目录、一个 SQLite 文件，传上去就能用。</p>
   <p>
-    <img alt="版本" src="https://img.shields.io/badge/version-1.2.6-blue">
+    <img alt="版本" src="https://img.shields.io/badge/version-1.2.7-blue">
     <img alt="PHP" src="https://img.shields.io/badge/PHP-8.1%2B-777bb4">
     <img alt="SQLite" src="https://img.shields.io/badge/SQLite-单文件-003b57">
     <img alt="构建步骤" src="https://img.shields.io/badge/构建步骤-无-brightgreen">
@@ -16,7 +16,7 @@
 
 不需要 Docker、MySQL 或 Node，PHP 能跑它就能跑。备份就是拷走 `data/home.db` 一个文件，换台机器再拷回来。
 
-<p align="center"><img src="docs/home-atlas.png" alt="Vnav 主页">
+<p align="center"><img src="docs/home-atlas.png" alt="VNav 主页">
   <br>
   <sub>默认皮肤 Atlas：左侧分组、右侧卡片，一行四张，点开即走</sub>
 </p>
@@ -152,7 +152,7 @@ Nginx / Apache 完整配置、目录权限与安全检查见 **[部署说明.md]
 ## 目录结构
 
 ```
-Vnav/
+VNav/
 ├── index.php        主页，服务端渲染
 ├── login.php        登录（验证码、失败锁定）
 ├── admin.php        后台：链接 / 分组 / 外观 / 统计 / 安全 / 升级 / 日志 / 说明

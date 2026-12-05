@@ -13,11 +13,12 @@ declare(strict_types=1);
 if (!defined('HP_ROOT')) { http_response_code(404); exit; } // 入口守卫：与 .htaccess 的 404 保持一致，直接访问不暴露路径存在
 
 /** 结构版本。加字段/加表就 +1，并在 hp_migrate() 里补一段。 */
+/** v9：品牌名 Vnav → VNav，迁移站点标题里那一个历史默认值。 */
 /** v8：users 增加 auth_epoch —— 会话吊销（改密 / 重置 / 切模式后旧会话失效）。 */
 /** v7：清掉历史的 UNIQUE(url) 单列索引，URL 唯一性只按 (user_id, url) 管。 */
 /** v6：多用户（users 表 + links/groups/settings 的 user_id 归属列）。 */
 /** v5：groups 增加 icon 列（分组图标可自定义）。 */
-const HP_SCHEMA_VERSION = 8;
+const HP_SCHEMA_VERSION = 9;
 
 /**
  * 建全部表与索引。纯 DDL，幂等。
@@ -258,9 +259,8 @@ SQL);
 function hp_seed_settings(PDO $pdo): void
 {
     $defaults = [
-        // 站点名。v1.2.0 起默认就是 Vnav，不再是「我的主页」——
-        // 装完看到的就是品牌名，不必再进后台改一次。
-        'site_title'    => 'Vnav',
+        // 站点名。默认就是品牌名 VNav，装完不必再进后台改一次。
+        'site_title'    => 'VNav',
         'site_subtitle' => '把每天要去的地方，放在一个地方',
         // 单人 / 多人模式。默认 multi（保持老的开放注册行为）；
         // 安装向导会让用户显式选一次，这里的值只作为「没走向导/老库升级」的兜底。
@@ -271,6 +271,8 @@ function hp_seed_settings(PDO $pdo): void
         'groupnav'      => 'side',      // 只剩 side；旧库里的 tab 由 hp_groupnav_safe() 归一
         'show_search'   => '1',
         'search_engine' => 'bing',
+        // 搜索框下拉候选词：默认开（保持既有体验），介意那点请求开销可在后台关掉
+        'suggest_on'    => '1',
         'open_new_tab'  => '1',
         'show_desc'     => '1',
         'footer_note'   => '',
@@ -432,13 +434,13 @@ function hp_migrate(PDO $pdo): void
        写这一段是为了让后面的人知道：跨版本时不必每个版本写一条，
        只要 DDL 幂等，缺什么表自动建什么表。 */
 
-    // 品牌改名：老库里写着「我的主页」或「鹏城工具箱」的，一并迁到 Vnav。
-    // 用户自己改过别的名字就不动 —— 只替换这两个已知的历史默认值。
+    // 品牌改名：把历史默认名（含上一版品牌 Vnav）统一迁到 VNav。
+    // 用户自己改过别的名字就不动 —— 只替换这些已知的历史默认值。
     $st = $pdo->prepare('SELECT v FROM settings WHERE k = ?');
     $st->execute(['site_title']);
     $cur = (string)($st->fetchColumn() ?: '');
-    if (in_array($cur, ['我的主页', '鹏城工具箱', '鹏程工具箱', ''], true)) {
-        $pdo->prepare('UPDATE settings SET v = ? WHERE k = ?')->execute(['Vnav', 'site_title']);
+    if (in_array($cur, ['我的主页', '鹏城工具箱', '鹏程工具箱', 'Vnav', ''], true)) {
+        $pdo->prepare('UPDATE settings SET v = ? WHERE k = ?')->execute(['VNav', 'site_title']);
     }
 
     $pdo->prepare('UPDATE settings SET v = ? WHERE k = ?')

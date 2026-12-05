@@ -19,6 +19,11 @@
 
   const csrf = () => document.querySelector('meta[name="csrf"]')?.content || '';
 
+  /* 搜索框下拉候选词总开关（后台「外观 → 行为」设的，随页面注入）。
+     关掉后：不发 suggest 请求、不弹下拉、不占缓存；打字和回车搜索照常。
+     默认按开启处理——老页面没有这个字段时不能误伤既有体验。 */
+  const sugOn = !(window.__VNAV && window.__VNAV.sugOn === false);
+
   /* ================= 下拉菜单（形态 / 皮肤 / 引擎） =================
      三个菜单共用一套开关逻辑：任一处点击先关掉所有，
      再打开目标那个。这样按钮挨着放也不会出现「两个都开着」。 */
@@ -561,6 +566,7 @@
   }
 
   function fetchSug(q) {
+    if (!sugOn) return;
     if (!sugBox || !qInput || !q) return;
     const eng = engState.cur || $('.eng-menu .eng-logo')?.dataset.engLogo || '';
     if (!eng) return;
@@ -585,6 +591,9 @@
      防抖太短会把同一串的前缀打成一串请求，服务器那层 0.7s 的开销扛不住。 */
   function scheduleSug(delay) {
     clearTimeout(sugTimer);
+    /* 总开关关掉：清掉可能残留的下拉，直接返回。所有触发路径（input /
+       compositionend / 切引擎）都经过这里，拦这一处就够。 */
+    if (!sugOn) { closeSug(); return; }
     const q = qInput ? (qInput.value || '').trim() : '';
     if (!q) { closeSug(); return; }
     const eng = engState.cur || $('.eng-menu .eng-logo')?.dataset.engLogo || '';

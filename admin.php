@@ -203,21 +203,62 @@ if ($tab === 'stats') {
         "SELECT device, COUNT(*) c $W GROUP BY device ORDER BY c DESC LIMIT 6"
     )->fetchAll();
 
-    // 明细：分页。50 条一页，倒序。
-    $page   = max(1, (int)($_GET['p'] ?? 1));
-    $per    = 50;
-    $offset = ($page - 1) * $per;
-    $rows = $pdo->query(
-        'SELECT at, ip, country, region, city, isp, browser, os, device, ref_host, ref_kind, ua
-           FROM visits WHERE is_admin = 0 ORDER BY at DESC LIMIT ' . $per . ' OFFSET ' . $offset
-    )->fetchAll();
+    /* ---------- 明细筛选 ----------
+       之前明细就是一张全量流水，curl 探测、爬虫之类混在里面没法挑。
+       筛选走 URL 参数（跟时间窗同一套），服务端拼 WHERE，分页会带上。
+       f 用白名单、q 走参数绑定，杜绝拼接注入；q 里的 %/_ 去掉，
+       免得用户输入一个 % 就把整张表捞出来（搜索语义应当可预期）。 */
+    $f = (string)($_GET['f'] ?? 'all');
+    $fKinds = ['all', 'odd', 'direct', 'search', 'social', 'referral', 'internal'];
+    if (!in_array($f, $fKinds, true)) $f = 'all';
+    $q = mb_substr(trim((string)($_GET['q'] ?? '')), 0, 80);
+
+    $detailWhere  = 'is_admin = 0';
+    $detailArgs   = [];
+    if ($f === 'odd') {
+        /* 可疑访问：脚本 / 爬虫 UA，或 UA 解析不出浏览器（browser=其他）。
+           常见探测器的标识都列上；bot 这类短词容易误伤，靠 curl/
+           spider/crawler 这些明确的词命中即可。 */
+        $detailWhere .= " AND (browser = '其他' OR ua LIKE '%curl%'
+            OR ua LIKE '%wget%' OR ua LIKE '%spider%' OR ua LIKE '%crawler%'
+            OR ua LIKE '%python%' OR ua LIKE '%postman%' OR ua LIKE '%scrapy%'
+            OR ua LIKE '%Go-http-client%')";
+    } elseif ($f !== 'all') {
+        $detailWhere .= ' AND ref_kind = ?';
+        $detailArgs[] = $f;
+    }
+    if ($q !== '') {
+        $like = '%' . str_replace(['%', '_'], '', $q) . '%';
+        $detailWhere .= " AND (ip LIKE ? OR ua LIKE ? OR ref_host LIKE ?
+            OR country LIKE ? OR region LIKE ? OR city LIKE ? OR browser LIKE ?)";
+        $detailArgs = array_merge($detailArgs, array_fill(0, 7, $like));
+    }
+
+    // 先按筛选条件计数，页码越界时夹回最后一页，避免翻出空表
+    $cnt = $pdo->prepare('SELECT COUNT(*) FROM visits WHERE ' . $detailWhere);
+    $cnt->execute($detailArgs);
+    $filteredVisits = (int)$cnt->fetchColumn();
     $allVisits = (int)$pdo->query('SELECT COUNT(*) FROM visits WHERE is_admin = 0')->fetchColumn();
-    $pages = max(1, (int)ceil($allVisits / $per));
+    $per   = 50;
+    $pages = max(1, (int)ceil($filteredVisits / $per));
+    $page  = max(1, min($pages, (int)($_GET['p'] ?? 1)));
+    $offset = ($page - 1) * $per;
+
+    $st = $pdo->prepare(
+        'SELECT at, ip, country, region, city, isp, browser, os, device, ref_host, ref_kind, ua
+           FROM visits WHERE ' . $detailWhere . ' ORDER BY at DESC LIMIT :lim OFFSET :off'
+    );
+    foreach ($detailArgs as $i => $arg) $st->bindValue($i + 1, $arg);
+    $st->bindValue(':lim', $per, PDO::PARAM_INT);
+    $st->bindValue(':off', $offset, PDO::PARAM_INT);
+    $st->execute();
+    $rows = $st->fetchAll();
 
     $stats = compact(
         'days', 'pv', 'uv', 'pvToday', 'uvToday', 'daily', 'topLinks',
         'totalClicks', 'refKinds', 'refHosts', 'countries', 'visitorCountries',
         'browsers', 'oses', 'devices', 'rows', 'page', 'pages', 'allVisits',
+        'filteredVisits', 'f', 'q',
         'rangeLabel', 'custom', 'from', 'to'
     );
     $stats['geo'] = hp_geo_status();
@@ -314,14 +355,14 @@ $favDefault = hp_logo_favicon();
 <?php /* 当前在编辑哪一份库。admin.js 的 api() 每次请求都读它并带上 lib，
          服务端据此决定 $U —— 前端不必在每个调用点手写。 */ ?>
 <meta name="adm-lib" content="<?= h($seqLib) ?>">
-<title>管理 · <?= h(setting('site_title', 'Vnav')) ?></title>
+<title>管理 · <?= h(setting('site_title', 'VNav')) ?></title>
 <link rel="icon" href="<?= hp_site_logo() !== '' ? h(hp_site_logo()) : h($favDefault) ?>">
 <link rel="preload" href="assets/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/instrument.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/app.css?v=48">
 <link rel="stylesheet" href="assets/skin-atlas.css?v=56">
 <link rel="stylesheet" href="assets/skin-frame.css?v=54">
-<link rel="stylesheet" href="assets/admin.css?v=61">
+<link rel="stylesheet" href="assets/admin.css?v=62">
 </head>
 <body class="adm-body">
 
@@ -340,7 +381,7 @@ $favDefault = hp_logo_favicon();
       <?php else: ?>
         <?= hp_logo_mark() ?>
       <?php endif; ?>
-      <span>Vnav</span>
+      <span>VNav</span>
       <span class="adm-ver"><?= h(hp_version()) ?></span>
     </a>
 
@@ -963,16 +1004,9 @@ $favDefault = hp_logo_favicon();
               <input class="f-input" id="sFoot" name="footer_note" type="text" maxlength="120" value="<?= h(setting('footer_note')) ?>">
             </div>
           </div>
-          <?php /* 版权与备案：页脚那行「© 年份 谁 · 保留所有权利」的署名来源。
-                   留空时依次退回作者名、站点名，不会出现空署名。 */ ?>
+          <?php /* 页脚署名固定为作者（izyw），不提供修改入口——作者即版权所有者。
+                   这里只保留 ICP 备案号：国内主机需要在首页底部展示。 */ ?>
           <div class="f-row">
-            <div class="f-col">
-              <label class="f-label" for="sCopy">版权署名</label>
-              <input class="f-input" id="sCopy" name="copyright_name" type="text" maxlength="60"
-                     placeholder="<?= h(setting('author_name') !== '' ? setting('author_name') : setting('site_title', 'Vnav')) ?>"
-                     value="<?= h(setting('copyright_name')) ?>">
-              <p class="f-hint">留空则用作者名，再留空用站点名称。</p>
-            </div>
             <div class="f-col">
               <label class="f-label" for="sIcp">ICP 备案号</label>
               <input class="f-input" id="sIcp" name="icp_beian" type="text" maxlength="40"
@@ -1040,6 +1074,17 @@ $favDefault = hp_logo_favicon();
               <input type="checkbox" name="show_search" <?= setting('show_search', '1') === '1' ? 'checked' : '' ?>>
               <span class="sw-track" aria-hidden="true"></span>
               <span class="sr-only">显示搜索框</span>
+            </label>
+          </div>
+          <div class="switch-row">
+            <div>
+              <p class="sw-label"><?= hp_t('搜索候选词推荐', 'Search suggestions') ?></p>
+              <p class="sw-desc"><?= hp_t('打字时下拉显示搜索引擎给的候选词。会随输入发请求，介意这点开销可以关掉 —— 关掉后输入和回车搜索照常。', 'Show engine suggestions as you type. This sends a request while typing — turn it off if you mind the extra traffic; typing and pressing Enter still work.') ?></p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" name="suggest_on" <?= setting('suggest_on', '1') === '1' ? 'checked' : '' ?>>
+              <span class="sw-track" aria-hidden="true"></span>
+              <span class="sr-only"><?= hp_t('搜索候选词推荐', 'Search suggestions') ?></span>
             </label>
           </div>
           <div class="switch-row">
@@ -1113,6 +1158,24 @@ $favDefault = hp_logo_favicon();
           'direct' => '直接访问', 'search' => '搜索引擎', 'social' => '社交平台',
           'referral' => '外部链接', 'internal' => '站内跳转',
       ];
+      /* 明细筛选按钮：全部 / 可疑 / 五种来源。标签与 URL 值一一对应。 */
+      $detailFilters = [
+          'all'      => hp_t('全部', 'All'),
+          'odd'      => hp_t('可疑访问', 'Suspicious'),
+          'direct'   => hp_t('直接', 'Direct'),
+          'search'   => hp_t('搜索', 'Search'),
+          'social'   => hp_t('社交', 'Social'),
+          'referral' => hp_t('外链', 'Referral'),
+          'internal' => hp_t('站内', 'Internal'),
+      ];
+      /* 时间窗 + 现有筛选值，拼进每个筛选按钮 / 分页链接，翻页不丢条件。
+         直接输出到 HTML 属性，所以用 &amp; 分隔（浏览器解析回 &）。 */
+      $winRaw = $stats['custom']
+          ? 'from=' . urlencode(date('Y-m-d', $stats['from']))
+            . '&amp;to=' . urlencode(date('Y-m-d', $stats['to'] ?: time()))
+          : 'days=' . (int)$stats['days'];
+      $suffixRaw = ($stats['f'] !== 'all' ? '&amp;f=' . urlencode($stats['f']) : '')
+          . ($stats['q'] !== '' ? '&amp;q=' . urlencode($stats['q']) : '');
       $maxDaily = max(1, max($stats['daily'] ?: [1]));
       $pct = static fn(int $n, int $total): int => $total > 0 ? (int)round($n / $total * 100) : 0;
       ?>
@@ -1330,7 +1393,14 @@ $favDefault = hp_logo_favicon();
           <div>
             <h2 class="panel-title">访问明细</h2>
             <p class="panel-hint">
-              <?= hp_t('共 %s 条 · 第 %d/%d 页', '%s visits · page %d of %d', number_format($stats['allVisits']), (int)$stats['page'], (int)$stats['pages']) ?>
+              <?php if ($stats['f'] !== 'all' || $stats['q'] !== ''): ?>
+                <?= hp_t('筛出 %s / 共 %s 条 · 第 %d/%d 页', '%s of %s visits · page %d of %d',
+                    number_format($stats['filteredVisits']), number_format($stats['allVisits']),
+                    (int)$stats['page'], (int)$stats['pages']) ?>
+              <?php else: ?>
+                <?= hp_t('共 %s 条 · 第 %d/%d 页', '%s visits · page %d of %d',
+                    number_format($stats['allVisits']), (int)$stats['page'], (int)$stats['pages']) ?>
+              <?php endif; ?>
             </p>
           </div>
           <?php /* 维护动作放标题行右侧：以前压在表格最底下，得翻完整页才看见。 */ ?>
@@ -1343,8 +1413,41 @@ $favDefault = hp_logo_favicon();
             </button>
           </div>
         </div>
+
+        <?php /* 明细筛选栏：药丸按钮复用统计页头部的 adm-range 样式，视觉一致；
+                 搜索框提交后 f 作为隐藏字段带上，两个条件可叠加。 */ ?>
+        <div class="adm-filter detail-filter">
+          <div class="adm-range" role="group" aria-label="<?= hp_t('访问来源筛选', 'Filter visits by source') ?>">
+            <?php foreach ($detailFilters as $fk => $flabel): ?>
+              <a class="adm-range-btn<?= $stats['f'] === $fk ? ' is-on' : '' ?>"
+                 href="?tab=stats&amp;<?= $winRaw ?>&amp;f=<?= h($fk) ?><?= $stats['q'] !== '' ? '&amp;q=' . h(urlencode($stats['q'])) : '' ?>"
+                 <?= $stats['f'] === $fk ? 'aria-current="true"' : '' ?>><?= h($flabel) ?></a>
+            <?php endforeach; ?>
+          </div>
+          <form class="adm-dates detail-search" method="get" action="">
+            <input type="hidden" name="tab" value="stats">
+            <?php if ($stats['custom']): ?>
+              <input type="hidden" name="from" value="<?= h(date('Y-m-d', $stats['from'])) ?>">
+              <input type="hidden" name="to" value="<?= h(date('Y-m-d', $stats['to'] ?: time())) ?>">
+            <?php else: ?>
+              <input type="hidden" name="days" value="<?= (int)$stats['days'] ?>">
+            <?php endif; ?>
+            <?php if ($stats['f'] !== 'all'): ?>
+              <input type="hidden" name="f" value="<?= h($stats['f']) ?>">
+            <?php endif; ?>
+            <label class="sr-only" for="vq"><?= hp_t('筛选访问', 'Filter visits') ?></label>
+            <input class="adm-filter-q-input" id="vq" name="q" type="search"
+                   placeholder="<?= hp_t('IP / UA / 来源 / 地区', 'IP / UA / Source / Region') ?>"
+                   value="<?= h($stats['q']) ?>" autocomplete="off" spellcheck="false">
+            <button class="btn-ghost adm-dates-go" type="submit"><?= hp_t('筛选', 'Filter') ?></button>
+            <?php if ($stats['q'] !== '' || $stats['f'] !== 'all'): ?>
+              <a class="detail-clear" href="?tab=stats&amp;<?= $winRaw ?>"><?= hp_t('清除', 'Clear') ?></a>
+            <?php endif; ?>
+          </form>
+        </div>
+
         <?php if (!$stats['rows']): ?>
-          <p class="adm-hint">还没有访问记录。用手机或换一个网络打开一次主页就能看到。</p>
+          <p class="adm-hint"><?= hp_t('没有符合条件的访问。换个筛选条件试试。', 'No visits match. Try a different filter.') ?></p>
         <?php else: ?>
           <div class="tbl-wrap">
             <table class="tbl">
@@ -1369,7 +1472,13 @@ $favDefault = hp_logo_favicon();
                     <td class="tbl-ip" data-label="IP"><?= h($v['ip']) ?></td>
                     <td data-label="地区"><?= $loc ? h(implode(' · ', $loc)) : '<span class="dim">未知</span>' ?></td>
                     <td class="tbl-isp" data-label="运营商"><?= $v['isp'] !== '' ? h($v['isp']) : '<span class="dim">—</span>' ?></td>
-                    <td data-label="环境"><?= h($v['browser']) ?> <span class="dim">/ <?= h($v['os']) ?> · <?= h($v['device']) ?></span></td>
+                    <?php /* 环境列：解析不出浏览器时（脚本 / 爬虫）直接露 UA 原文，
+                             否则满屏「其他 / 其他」看不出为什么被算可疑。 */ ?>
+                    <td data-label="环境"><?php if ($v['browser'] === '其他' && trim((string)$v['ua']) !== ''): ?>
+                      <span class="tbl-ua" title="<?= h($v['ua']) ?>"><?= h(mb_substr($v['ua'], 0, 42)) ?></span>
+                    <?php else: ?>
+                      <?= h($v['browser']) ?> <span class="dim">/ <?= h($v['os']) ?> · <?= h($v['device']) ?></span>
+                    <?php endif; ?></td>
                     <td data-label="来源"><?= h($kindLabel[$v['ref_kind']] ?? $v['ref_kind']) ?><?= $v['ref_host'] !== '' ? ' · ' . h($v['ref_host']) : '' ?></td>
                   </tr>
                 <?php endforeach; ?>
@@ -1381,10 +1490,7 @@ $favDefault = hp_logo_favicon();
               <?php
               /* 翻页只带时间窗与页码，别把会话里无关的东西拖进来。
                  自定义区间时带 from/to —— 否则一翻页就掉回近 30 天。 */
-              $win = $stats['custom']
-                  ? 'from=' . urlencode(date('Y-m-d', $stats['from']))
-                    . '&amp;to=' . urlencode(date('Y-m-d', $stats['to'] ?: time()))
-                  : 'days=' . (int)$stats['days'];
+              $win = $winRaw . $suffixRaw;   // 时间窗 + 筛选条件，翻页不丢
               $mk = static fn(int $p, string $lb, bool $on = false) =>
                   '<a class="pager-btn' . ($on ? ' is-on' : '') . '"'
                   . ' href="?tab=stats&amp;' . $win . '&amp;p=' . $p . '"'
@@ -2325,6 +2431,6 @@ $favDefault = hp_logo_favicon();
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-<script src="<?= hp_js_src('admin', '35') ?>" defer></script>
+<script src="<?= hp_js_src('admin', '37') ?>" defer></script>
 </body>
 </html>

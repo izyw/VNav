@@ -60,7 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $locked) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$locked) {
     $user  = trim($_POST['user'] ?? 'admin');
     $pass  = (string)($_POST['pass'] ?? '');
-    $title = trim($_POST['site_title'] ?? 'Vnav');
+    $title = trim($_POST['site_title'] ?? 'VNav');
     // 单人 / 多人模式：安装时就得选，默认多人（与老版本行为一致）。
     $mode  = (string)($_POST['site_mode'] ?? 'multi');
     if ($mode !== 'single' && $mode !== 'multi') {
@@ -173,7 +173,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$locked) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= $T('安装', 'Install') ?> · Vnav</title>
+<title><?= $T('安装', 'Install') ?> · VNav</title>
 <style>
 :root{--bg:#14111c;--panel:#1e1a28;--line:#332c44;--text:#f2eee7;--dim:#a9a1b8;--accent:#f0b429}
 *{box-sizing:border-box}
@@ -223,7 +223,7 @@ a{color:var(--accent)}
   </div>
   <?php endif; ?>
 
-  <h1><?= $T('安装 Vnav', 'Install Vnav') ?></h1>
+  <h1><?= $T('安装 VNav', 'Install VNav') ?></h1>
   <p class="sub"><?= $T('创建数据库与管理员账号，只需一次。', 'Create the database and your admin account. Takes about a minute.') ?></p>
   <?php if ($msg): ?>
     <div class="ok"><?= $msg /* 自带 <strong>，其余部分已在上面按语言拼好 */ ?></div>
@@ -253,7 +253,7 @@ a{color:var(--accent)}
         </label>
       </div>
       <label for="site_title"><?= $T('主页标题', 'Site title') ?></label>
-      <input id="site_title" name="site_title" value="Vnav">
+      <input id="site_title" name="site_title" value="VNav">
       <label for="user"><?= $T('管理员账号', 'Admin username') ?></label>
       <input id="user" name="user" value="admin" autocomplete="username" required>
       <label for="pass"><?= $T('密码（至少 8 位）', 'Password (at least 8 characters)') ?></label>

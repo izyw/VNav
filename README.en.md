@@ -1,10 +1,10 @@
 <div align="center">
-  <img src="docs/logo.svg" width="92" height="92" alt="Vnav">
-  <h1>Vnav</h1>
+  <img src="docs/logo.svg" width="92" height="92" alt="VNav">
+  <h1>VNav</h1>
   <p><strong>An open-source start page that gets out of the way</strong><br>
   Your everyday sites on one screen. One PHP directory, one SQLite file — upload it and it runs.</p>
   <p>
-    <img alt="Version" src="https://img.shields.io/badge/version-1.2.6-blue">
+    <img alt="Version" src="https://img.shields.io/badge/version-1.2.7-blue">
     <img alt="PHP" src="https://img.shields.io/badge/PHP-8.1%2B-777bb4">
     <img alt="SQLite" src="https://img.shields.io/badge/SQLite-single%20file-003b57">
     <img alt="Build step" src="https://img.shields.io/badge/build%20step-none-brightgreen">
@@ -16,7 +16,7 @@
 
 No Docker, no MySQL, no Node — if PHP runs, this runs. A backup is one file: copy `data/home.db` away, copy it back on another machine.
 
-<p align="center"><img src="docs/home-atlas.png" alt="Vnav home page">
+<p align="center"><img src="docs/home-atlas.png" alt="VNav home page">
   <br>
   <sub>Default theme Atlas: groups on the left, cards on the right, four to a row</sub>
 </p>
@@ -151,7 +151,7 @@ All data lives in `data/`: the SQLite database, the icon cache and sessions. Cop
 ## Layout
 
 ```
-Vnav/
+VNav/
 ├── index.php        Home page, rendered on the server
 ├── login.php        Sign-in (captcha, lockout)
 ├── admin.php        Admin: links / groups / appearance / analytics / security / upgrade / changelog / guide

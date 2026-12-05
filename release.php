@@ -93,7 +93,7 @@ if ($notesFile !== '') {
         }
     }
     if ($entry === null) {
-        $notes = "Vnav $ver\n\n详见 docs/设计说明.md（设计取舍）与 README（功能与安装）。\n";
+        $notes = "VNav $ver\n\n详见 docs/设计说明.md（设计取舍）与 README（功能与安装）。\n";
     } else {
         $notes = '**' . $entry['lead'] . "**\n\n";
         foreach ($entry['sections'] as $sec) {
@@ -112,7 +112,7 @@ if ($notesFile !== '') {
 
 /* ---------- 3. 预演或发布 ---------- */
 $apiBase = 'https://api.github.com';
-$releaseName = "Vnav $ver";
+$releaseName = "VNav $ver";
 
 if ($dryRun) {
     echo "\n== 预演（未联网）==\n";

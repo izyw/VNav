@@ -6,7 +6,7 @@
  *   1) 登录后可在前台直接编辑：拖动排序、就地改名改址、删除、切隐藏，
  *      不再跳后台。编辑模式由顶栏铅笔按钮或 Ctrl+E 开关。
  *   2) 右下角常驻一条快捷键提示（可永久关闭），Ctrl+/ 有完整面板。
- *   3) 品牌名统一 Vnav。
+ *   3) 品牌名统一 VNav。
  */
 declare(strict_types=1);
 define('HP_ROOT', __DIR__);
@@ -104,7 +104,7 @@ unset($__skinCookie);
 $themeFollow = isset($_COOKIE['vnav_follow']) && $_COOKIE['vnav_follow'] === '1';
 $accent   = setting('accent', 'amber');
 $accent   = in_array($accent, ['amber', 'coral', 'mint', 'sky', 'violet'], true) ? $accent : 'amber';
-$title    = setting('site_title', 'Vnav');
+$title    = setting('site_title', 'VNav');
 $newTab   = setting('open_new_tab', '1') === '1';
 $showDesc = setting('show_desc', '1') === '1';
 $showSrch = setting('show_search', '1') === '1';
@@ -112,18 +112,9 @@ $showSrch = setting('show_search', '1') === '1';
 $engine   = hp_engine_safe(setting('search_engine', 'bing'));
 $engines  = hp_engines();
 $footer   = setting('footer_note', '');
-/* 版权署名三级兜底：专门填的 → 「Made By 作者名」 → 「Made By izyw」。
-   这样页脚永远不会出现「© 2026 」后面空着的半句。
-
-   注意第二级不是直接把作者名甩上去：页脚要的是完整的一句署名，
-   而 author_name 是个名字（izyw）。补上「Made By」这层壳，
-   后台只填名字就够了，不用为了页脚好看去填一句英文。 */
-$copyOwner = trim(setting('copyright_name', ''));
-$copyAuthor = '';
-if ($copyOwner === '') {
-    $copyAuthor = trim(setting('author_name', '')) ?: 'izyw';
-    $copyOwner  = 'Made By ' . $copyAuthor;
-}
+/* 版权署名固定为作者本人：作者即版权所有者，不提供修改入口。
+   author_name 未填时兜底 izyw，确保页脚永远是「© 2026 作者」而非空半句。 */
+$copyAuthor = trim(setting('author_name', '')) ?: 'izyw';
 /* 署名里的名字点进去是「作者的主页」，项目主页是另一个链接。
    两者不能混：前者是人，后者是这个程序。后台留空就兜底到仓库。
    author_url 是新设置项，老库没有这一行，setting() 会返回空。 */
@@ -301,7 +292,10 @@ if ($__isAdmin) {
     singleMode: <?= hp_single_mode() ? 'true' : 'false' ?>,
     /* 右下角提示是否已被永久关闭。以前只写进服务端、前端从不读，
        等于换了设备或清了缓存提示又冒出来；现在两边一起认。 */
-    tipOff: <?= setting('hint_dismissed', '0') === '1' ? 'true' : 'false' ?>
+    tipOff: <?= setting('hint_dismissed', '0') === '1' ? 'true' : 'false' ?>,
+    /* 搜索框下拉候选词是否开启。后台「外观 → 行为」关掉后，
+       ui.js 不再发 suggest 请求、不弹下拉；打字与回车搜索照常。 */
+    sugOn: <?= setting('suggest_on', '1') === '1' ? 'true' : 'false' ?>
   };
   /* guest.js 用它认出「localStorage 里那份只是默认库副本」，避免每次登录
      误报 67 条 / 9 个分组。游客态数组为空，不花首屏体积。 */
@@ -736,7 +730,7 @@ if ($__isAdmin) {
                加 Made By 既不增加法律含义，又让中文界面里多出一截英文；
                版本号跟在署名后面（用 · 分隔）比单独一行更像一句话，也省一行高度。 */ ?>
       <div class="gnav-foot">
-        <p class="gnav-copy">&copy; <?= h($copyYear) ?> <?php if ($copyAuthor !== ''): ?><a class="gnav-owner" href="<?= h($authorUrl) ?>" target="_blank" rel="noopener noreferrer"><?= h($copyAuthor) ?></a><?php else: ?><span class="gnav-owner"><?= h($copyOwner) ?></span><?php endif; ?><span class="gnav-dot" aria-hidden="true">·</span><span class="gnav-ver">Vnav <?= h(hp_version()) ?></span></p>
+        <p class="gnav-copy">&copy; <?= h($copyYear) ?> <a class="gnav-owner" href="<?= h($authorUrl) ?>" target="_blank" rel="noopener noreferrer"><?= h($copyAuthor) ?></a><span class="gnav-dot" aria-hidden="true">·</span><span class="gnav-ver">VNav <?= h(hp_version()) ?></span></p>
         <p class="gnav-rights">
           <a class="gnav-license" href="LICENSE" rel="license">MIT License</a><span class="gnav-dot" aria-hidden="true">·</span><a class="gnav-link" href="<?= h($authorGh) ?>" target="_blank" rel="noopener noreferrer">项目主页</a>
         </p>
@@ -1331,7 +1325,7 @@ if ($__isAdmin) {
      反过来的话 ui.js 缓存的 .gnav-item 引用会在重建后失效，
      分组高亮和点击滚动全部失灵（实测坑）。三个都 defer，按文档顺序执行。 -->
 <script src="<?= hp_js_src('guest', '58') ?>" defer></script>
-<script src="<?= hp_js_src('ui', '55') ?>" defer></script>
+<script src="<?= hp_js_src('ui', '56') ?>" defer></script>
 <script src="<?= hp_js_src('app', '61') ?>" defer></script>
 
 </body>

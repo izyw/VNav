@@ -557,8 +557,6 @@ return [
     '恢复默认' => 'Reset to default',
     '站点名称' => 'Site name',
     '页脚寄语（可留空）' => 'Footer note (optional)',
-    '版权署名' => 'Copyright holder',
-    '留空则用作者名，再留空用站点名称。' => 'Left empty it falls back to the author name, then the site name.',
     '备案号' => 'ICP filing number',
     '国内主机需要在首页底部展示。留空则不显示。' => 'Required in the footer for mainland China hosting. Leave empty to hide it.',
     '主页右上角也能随时切换，这里设的是默认值。' => 'Can also be switched from the top-right of the home page; this sets the default.',

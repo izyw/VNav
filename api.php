@@ -1023,13 +1023,14 @@ try {
                 'theme'         => 'enum:' . implode(',', hp_skin_keys()),
                 'accent'        => 'enum:amber,coral,mint,sky,violet',
                 'show_search'   => 'bool',
+                // 搜索引擎下拉候选词开关：关掉后前台不发 suggest 请求
+                'suggest_on'    => 'bool',
                 // 引擎白名单从 inc/engines.php 生成
                 'search_engine' => 'enum:' . implode(',', hp_engine_keys()),
                 'open_new_tab'  => 'bool',
                 'show_desc'     => 'bool',
                 'footer_note'   => 'str',
-                // 页脚版权：署名（留空退回作者名、再退站点名）与 ICP 备案号（留空不渲染）
-                'copyright_name' => 'str',
+                // 页脚署名固定为作者，不接受修改；ICP 备案号留空则不渲染
                 'icp_beian'      => 'str',
                 // 形态白名单同样来自 inc/layouts.php
                 'layout'        => 'enum:' . implode(',', hp_layout_keys()),

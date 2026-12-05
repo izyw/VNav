@@ -268,7 +268,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $wait === 0) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
 <meta name="robots" content="noindex, nofollow">
-<title>登录 · <?= h(setting('site_title', 'Vnav')) ?></title>
+<title>登录 · <?= h(setting('site_title', 'VNav')) ?></title>
 <link rel="icon" href="<?= hp_site_logo() !== '' ? h(hp_site_logo()) : h(hp_logo_favicon()) ?>">
 <link rel="preload" href="assets/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/instrument.woff2" as="font" type="font/woff2" crossorigin>
@@ -301,7 +301,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $wait === 0) {
     <?php if ($__logo !== ''): ?>
       <span class="auth-logo"><img src="<?= h($__logo) ?>" width="44" height="44" alt="" decoding="async"></span>
     <?php endif; ?>
-    <p class="auth-kicker">Vnav</p>
+    <p class="auth-kicker">VNav</p>
     <h1 class="auth-big">回你的<br><em>主页</em>。</h1>
     <p class="auth-note">登录后你的分组、链接和外观会存到账号里，换一台设备打开还是同一份。</p>
   </div>

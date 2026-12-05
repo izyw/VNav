@@ -185,7 +185,7 @@ function h(?string $s): string
     return $out;
 }
 
-/** 品牌标记（Vnav logo）：蓝渐变圆角方框 + 对称白 V。
+/** 品牌标记（VNav logo）：蓝渐变圆角方框 + 对称白 V。
  *  全站唯一真源 —— favicon、顶栏、后台预览都从这里取，杜绝三套造型并存。
  *  放在已有文件 boot.php 里（三页都 require），升级包覆盖它即全站生效，
  *  不依赖新增资源文件。

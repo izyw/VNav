@@ -8,7 +8,7 @@ if (!defined('HP_ROOT')) { http_response_code(404); exit; } // 入口守卫：�
 
 return [
     // 站点名称（后台可改，这里只是兜底）
-    'app_name' => 'Vnav',
+    'app_name' => 'VNav',
 
     // SQLite 数据库文件路径（需可写）
     'db_path'  => __DIR__ . '/../data/home.db',

@@ -563,8 +563,7 @@
         action: 'save_settings',
         site_title: fd.get('site_title') ?? '',
         footer_note: fd.get('footer_note') ?? '',
-        // 页脚版权署名与备案号：留空是合法值（会退回作者名/站点名，备案则不显示）
-        copyright_name: fd.get('copyright_name') ?? '',
+        // 页脚署名固定为作者，不提供修改入口；备案号留空则不显示
         icp_beian: fd.get('icp_beian') ?? '',
         /* groupnav 已不是可选项（只剩左侧栏），界面上没有这个控件。
            这里必须整行删掉而不是留空串 —— 提交空值会把库里的 side 冲成 ''。
@@ -574,6 +573,7 @@
         accent: fd.get('accent'),
         search_engine: fd.get('search_engine'),
         show_search: fd.get('show_search') ? '1' : '0',
+        suggest_on: fd.get('suggest_on') ? '1' : '0',
         show_desc: fd.get('show_desc') ? '1' : '0',
         open_new_tab: fd.get('open_new_tab') ? '1' : '0',
         stats_on: fd.get('stats_on') ? '1' : '0',

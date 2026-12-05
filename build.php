@@ -153,7 +153,7 @@ foreach ($files as $rel) {
 }
 
 /* 附带一份说明，解压的人第一眼能看到怎么装 */
-$readme = "Vnav $ver\n"
+$readme = "VNav $ver\n"
     . str_repeat('=', 40) . "\n\n"
     . "这个包一包三用：\n"
     . "  1) 第一次装  → 解压到网站目录，浏览器打开 install.php\n"
