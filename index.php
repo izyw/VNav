@@ -226,12 +226,12 @@ hp_log_visit(false, '/');
          对 Bricolage 恒为 false —— 这两个字体从没被真正用上。
          @font-face 定义保留（后台等非皮肤页仍可能引用），但只有实际
          用到才会下载，preload 等于每次白下 71KB。 */ ?>
-<link rel="stylesheet" href="assets/app.css?v=62">
+<link rel="stylesheet" href="assets/app.css?v=65">
 <?php /* 主页视觉系统叠在 app.css 之后。app.css 是后台与登录页共用的底座
           （设计令牌 + 按钮 + 表单），不能在上面重写主页样式，否则会连带
           改坏后台。所以主页的推倒重来单独落在 home.css，全部规则挂在
           body.hp 之下 —— 作用域只在主页，后台零影响。 */ ?>
-<link rel="stylesheet" href="assets/home.css?v=62">
+<link rel="stylesheet" href="assets/home.css?v=64">
 <?php /* 皮肤 CSS 必须排在 home.css 之后：靠「特异性 +1 属性选择器」与
          「后加载」双重压过 home.css 的结构规则，顺序反了只能改色改不动结构。
 
@@ -240,14 +240,14 @@ hp_log_visit(false, '/');
          两套全下等于每次白费一套（gzip 后 13~30KB）。
          切到另一系时，ui.js 会动态补载对应 CSS（见下方 data-skin-css）。 */ ?>
 <?php $__skinCss = str_starts_with($theme, 'frame') ? 'frame' : 'atlas'; ?>
-<link rel="stylesheet" href="assets/skin-<?= $__skinCss ?>.css?v=<?= $__skinCss === 'frame' ? '72' : '69' ?>" data-skin-css="<?= $__skinCss ?>">
+<link rel="stylesheet" href="assets/skin-<?= $__skinCss ?>.css?v=<?= $__skinCss === 'frame' ? '74' : '72' ?>" data-skin-css="<?= $__skinCss ?>">
 <script>
 /* 记录当前已加载的皮肤系，供切换时判断是否要补载另一套。
    放在 body 之前，ui.js 执行时已可用。 */
 window.__VNAV_SKIN_CSS = <?= json_encode($__skinCss) ?>;
 window.__VNAV_SKIN_HREF = {
-  atlas: 'assets/skin-atlas.css?v=69',
-  frame: 'assets/skin-frame.css?v=72'
+  atlas: 'assets/skin-atlas.css?v=72',
+  frame: 'assets/skin-frame.css?v=74'
 };
 </script>
 <?php /* 登录态要判断 localStorage 里那份「67 条链接、9 个分组」究竟是不是
@@ -880,7 +880,7 @@ if ($__isAdmin) {
                   <?php if ($isHidden): ?>
                     <?php /* 登录用户看得到隐藏链接（多人模式也一样），就该有角标；游客页不含隐藏卡片 */ ?>
                     <span class="link-priv" title="隐藏链接，仅登录可见" aria-label="隐藏链接">
-                      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>
+                      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M3 3l18 18"/></svg>
                     </span>
                   <?php endif; ?>
                   <?php if ($__isAdmin): ?>
@@ -1326,7 +1326,7 @@ if ($__isAdmin) {
      分组高亮和点击滚动全部失灵（实测坑）。三个都 defer，按文档顺序执行。 -->
 <script src="<?= hp_js_src('guest', '58') ?>" defer></script>
 <script src="<?= hp_js_src('ui', '56') ?>" defer></script>
-<script src="<?= hp_js_src('app', '61') ?>" defer></script>
+<script src="<?= hp_js_src('app', '62') ?>" defer></script>
 
 </body>
 </html>

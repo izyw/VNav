@@ -272,7 +272,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $wait === 0) {
 <link rel="icon" href="<?= hp_site_logo() !== '' ? h(hp_site_logo()) : h(hp_logo_favicon()) ?>">
 <link rel="preload" href="assets/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/instrument.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/app.css?v=48">
+<link rel="stylesheet" href="assets/app.css?v=51">
 <link rel="stylesheet" href="assets/skin-atlas.css?v=57">
 <link rel="stylesheet" href="assets/skin-frame.css?v=54">
 <link rel="stylesheet" href="assets/auth.css?v=41">

@@ -1244,10 +1244,25 @@ html[data-theme='celadon'] .link-icon.has-img {
 }
 /* 有角标时，编辑按钮不再顶到最右，两者并排 */
 .link-priv + .link-edit { margin-left: 4px; }
-/* 隐藏态即时反馈：整卡压暗一档。批量隐藏后不等刷新就能看出来。 */
-.link-item.is-hidden > .link { opacity: .58; }
-.link-item.is-hidden > .link:hover,
-.link-item.is-hidden:focus-within > .link { opacity: .9; }
+/* ---------- 隐藏态标记：虚线框 ----------
+   2026-12-06：试过整卡 opacity 压暗（暗色下与皮肤对图标的 .7/.68 压制相乘，
+   只剩约四成，图标文字沉进底色看不清），也试过左缘竖线（视觉太重、显丑）。
+   回到虚线框：只换边框样式，卡片内容亮度完全不动，暗色下图标照样清晰；
+   眼睛角标继续表达「游客看不见」的语义。
+   编辑态整页都是虚线（「整页草图」信号），隐藏卡改用强调色虚线区分，
+   否则两种虚线撞在一起分不清。
+   选择器前缀 html body.hp 是为了把特异性抬到 (0,4,2)，压过皮肤里的
+   html[data-theme] body.hp .link（0,2,2）和各布局的 border 简写 —— 那些
+   会重置 border-style，特异性不够时虚线会被打回实线。 */
+html body.hp .link-item.is-hidden > .link,
+html body.hp .link-item.is-hidden > .link:hover {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--line-hi) 70%, transparent);
+}
+html body.hp.is-editing .link-item.is-hidden > .link,
+html body.hp.is-editing .link-item.is-hidden > .link:hover {
+  border-color: rgb(var(--acc-glow) / .62);
+}
 
 /* ==========================================================================
    形态 1：卡片聚合（card）—— 2~4 列自适应

@@ -1066,6 +1066,8 @@ html[data-theme='frame-dark'][data-layout='card'] body.hp .link-icon {
    混合则亮的降、暗的几乎不动。frame 容器底比 atlas 略亮，用 .68。
    亮色皮肤不加此规则，观感不变。 */
 html[data-theme='frame-dark'] body.hp .link-icon.has-img img { opacity: .68; }
+/* 2026-12-06 更新：隐藏态不再整卡压暗，改用左缘竖线 + 眼睛角标（见 app.css），
+   故原先给隐藏卡片图标回补 opacity 的规则已删除，正常卡与隐藏卡图标同亮。 */
 
 /* 弹层：比顶栏亮一档 + 更强阴影。暗色里纯靠阴影浮不起来，
    需要「底比周围亮」这条额外的线索。 */

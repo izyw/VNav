@@ -382,7 +382,7 @@ $favDefault = hp_logo_favicon();
 <link rel="icon" href="<?= hp_site_logo() !== '' ? h(hp_site_logo()) : h($favDefault) ?>">
 <link rel="preload" href="assets/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/instrument.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/app.css?v=49">
+<link rel="stylesheet" href="assets/app.css?v=52">
 <link rel="stylesheet" href="assets/skin-atlas.css?v=57">
 <link rel="stylesheet" href="assets/skin-frame.css?v=54">
 <link rel="stylesheet" href="assets/admin.css?v=64">

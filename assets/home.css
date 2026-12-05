@@ -1286,10 +1286,17 @@ html[data-layout='grid'] body.hp .link-edit {
   margin: 0;
   background: color-mix(in srgb, var(--bg-0) 88%, transparent);
 }
+/* 眼睛角标放右下角：编辑按钮贴右上角，一上一下各占一角，hover 不遮挡。 */
 html[data-layout='grid'] body.hp .link-priv {
   position: absolute;
-  top: 6px;
-  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  margin: 0;
+}
+html[data-layout='card'] body.hp .link-priv {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
   margin: 0;
 }
 
@@ -1352,6 +1359,11 @@ html[data-layout='card'] body.hp .link-sub {
   text-overflow: ellipsis;
   overflow-wrap: break-word;
   line-height: 1.42;
+}
+/* 眼睛角标在右下角，会压住两行描述的末尾；只给隐藏卡的描述右侧留出
+   角标的位置，让文字在它之前换行/省略。普通卡不受影响。 */
+html[data-layout='card'] body.hp .link-item.is-hidden .link-sub {
+  padding-right: 28px;
 }
 html[data-layout='card'] body.hp .link-edit {
   position: absolute;

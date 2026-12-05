@@ -1332,6 +1332,8 @@ body.hp .link-icon img { padding: 4px; }
    opacity 与深色容器底（--at-img-bg）混合，亮的降下来、暗的几乎不动。
    实测白底 218→165、深色 53→50。亮色皮肤不加此规则，观感不变。 */
 html[data-theme='atlas-dark'] body.hp .link-icon.has-img img { opacity: .7; }
+/* 2026-12-06 更新：隐藏态不再整卡压暗，改用左缘竖线 + 眼睛角标（见 app.css），
+   故原先给隐藏卡片图标回补 opacity 的规则已删除，正常卡与隐藏卡图标同亮。 */
 body.hp .initials {
   font-family: var(--at-font-d);
   font-size: 14px;
@@ -1556,8 +1558,8 @@ html[data-layout='grid'] body.hp .link-edit {
 }
 html[data-layout='grid'] body.hp .link-priv {
   position: absolute;
-  top: 6px;
-  left: 6px;
+  right: 6px;
+  bottom: 6px;
   margin: 0;
 }
 
