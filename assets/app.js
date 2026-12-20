@@ -2612,7 +2612,7 @@
       if (item) {
         item.classList.toggle('is-hidden', hidden);
         item.dataset.hidden = hidden ? '1' : '0';
-        const sw = item.querySelector('.gnav-sw');
+        const sw = item.querySelector('.gnav-eye');
         if (sw) sw.setAttribute('aria-checked', hidden ? 'true' : 'false');
       }
       const ul = document.querySelector('.groups .links[data-group="' + id + '"]');
@@ -2623,11 +2623,11 @@
       }
     }
 
-    /* 侧栏每组的隐藏滑块（role=switch 的 span，长在 <a class="gnav-item"> 里）。
+    /* 侧栏每组的隐藏眼睛（role=switch 的 span，长在 <a class="gnav-item"> 里）。
        必须在捕获阶段处理：ui.js 在每一个 .gnav-item 上直接挂了 click 做跳转 + 高亮，
        冒泡到这里再 preventDefault 已经晚了。 */
     document.addEventListener('click', e => {
-      const sw = e.target.closest && e.target.closest('.gnav-sw');
+      const sw = e.target.closest && e.target.closest('.gnav-eye');
       if (!sw) return;
       e.preventDefault();
       e.stopPropagation();
@@ -2648,7 +2648,7 @@
     }, true);
     document.addEventListener('keydown', e => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
-      const sw = e.target.closest && e.target.closest('.gnav-sw');
+      const sw = e.target.closest && e.target.closest('.gnav-eye');
       if (!sw) return;
       e.preventDefault();
       e.stopPropagation();
@@ -2890,7 +2890,7 @@
     track.addEventListener('click', e => {
       if (Date.now() >= suppressUntil) return;
       const onItem = e.target.closest('.gnav-item');
-      if (!onItem || e.target.closest('button, .gnav-del, .gnav-sw, input, a.gnav-add')) return;
+      if (!onItem || e.target.closest('button, .gnav-del, .gnav-eye, input, a.gnav-add')) return;
       suppressUntil = 0;   // 消费即清零，不吞后续点击
       e.preventDefault(); e.stopPropagation();
     }, true);
@@ -3011,7 +3011,7 @@
     track.addEventListener('pointerdown', e => {
       if (!document.body.classList.contains('is-editing')) return;
       if (e.button !== 0 && e.pointerType === 'mouse') return;
-      if (e.target.closest('.gnav-sw')) return;   // 隐藏滑块不参与拖动
+      if (e.target.closest('.gnav-eye')) return;   // 隐藏眼睛不参与拖动
       const item = e.target.closest('.gnav-item');
       if (!item || !track.contains(item)) return;
 

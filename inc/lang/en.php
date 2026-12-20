@@ -1228,6 +1228,8 @@ return [
     '已公开分组' => 'Group is public now',
     '已隐藏分组，访客看不到这一组' => 'Group hidden — visitors can’t see it',
     '分组已公开' => 'Group is public now',
+    '切换可见性：睁眼=公开，划线眼=隐藏（访客看不到整组）'
+        => 'Toggle visibility: open eye = public, slashed eye = hidden (visitors can’t see this group)',
 
     /* ===== 在线升级 + 后台侧栏顺序（2026-12-21） ===== */
     '在线升级' => 'Online upgrade',

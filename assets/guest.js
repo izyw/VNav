@@ -246,6 +246,16 @@
     + '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7'
     + 'a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7'
     + 'a9.74 9.74 0 0 0 5.39-1.61"/><path d="M3 3l18 18"/></svg>';
+  /* 侧栏编辑态的整组隐藏眼睛（与 index.php 的 .gnav-eye 同形：
+     睁眼=公开，划线眼=隐藏，CSS 按 aria-checked 切换）。 */
+  var EYE_ON_SVG = '<svg class="eye-on" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" '
+    + 'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    + '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var EYE_OFF_SVG = '<svg class="eye-off" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" '
+    + 'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    + '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7'
+    + 'a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7'
+    + 'a9.74 9.74 0 0 0 5.39-1.61"/><path d="M3 3l18 18"/></svg>';
 
   function render(d) {
     var wrap = document.querySelector('.groups');
@@ -306,9 +316,9 @@
     /* 游客新建组 id 是负数（本地临时 id），同样要给删除入口。
        只排除 id=0（未分组）—— 那不是真分组。 */
     var sw = (window.__VNAV && window.__VNAV.singleMode && Number(g.id) !== 0)
-      ? '<span class="gnav-sw" role="switch" tabindex="0" aria-checked="' + (ghid ? 'true' : 'false') + '"'
-        + ' data-hide-group="' + Number(g.id) + '" title="隐藏分组：开启后访客看不到整组"'
-        + ' aria-label="隐藏分组：' + esc(nm) + '"><span class="sw-track" aria-hidden="true"></span></span>'
+      ? '<span class="gnav-eye" role="switch" tabindex="0" aria-checked="' + (ghid ? 'true' : 'false') + '"'
+        + ' data-hide-group="' + Number(g.id) + '" title="切换可见性：睁眼=公开，划线眼=隐藏（访客看不到整组）"'
+        + ' aria-label="隐藏分组：' + esc(nm) + '">' + EYE_ON_SVG + EYE_OFF_SVG + '</span>'
       : '';
     var del = Number(g.id) !== 0
       ? '<span class="gnav-del" role="button" tabindex="0" data-del-group="' + Number(g.id) + '"'

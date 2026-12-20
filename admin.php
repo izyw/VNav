@@ -385,7 +385,7 @@ $favDefault = hp_logo_favicon();
 <link rel="stylesheet" href="assets/app.css?v=52">
 <link rel="stylesheet" href="assets/skin-atlas.css?v=57">
 <link rel="stylesheet" href="assets/skin-frame.css?v=54">
-<link rel="stylesheet" href="assets/admin.css?v=66">
+<link rel="stylesheet" href="assets/admin.css?v=67">
 </head>
 <body class="adm-body">
 
@@ -854,12 +854,18 @@ $favDefault = hp_logo_favicon();
               <?php /* 链接数常驻可见：删除/合并前得知道这一组里到底有多少东西，
                        否则「删掉」这个动作完全没有分量感。 */ ?>
               <span class="adm-group-n" title="<?= $gN ?> 条链接"><?= $gN ?></span>
-              <?php /* 整组隐藏滑块（仅单人模式，与隐藏链接同一语义）：
-                       开启后访客的主页里整组不出现（连同组内链接），登录后照常可见。 */ ?>
+              <?php /* 整组隐藏眼睛（仅单人模式，与隐藏链接同一语义）：
+                       开启后访客的主页里整组不出现（连同组内链接），登录后照常可见。
+                       2026-12-21 按要求把滑块换成与链接管理同款的睁眼/划线眼按钮：
+                       直接复用 .adm-priv / .adm-priv-eye 的外观与 44×44 热区，
+                       input[data-gact=hide] 不变，admin.js 的委托逻辑原样工作。 */ ?>
               <?php if ($__singleMode): ?>
-              <label class="switch adm-g-sw" title="隐藏分组：开启后访客看不到整组">
+              <label class="adm-priv" title="切换可见性：睁眼=公开，划线眼=隐藏（访客看不到整组）">
                 <input type="checkbox" data-gact="hide" <?= $gHid ? 'checked' : '' ?>>
-                <span class="sw-track" aria-hidden="true"></span>
+                <span class="adm-priv-eye" aria-hidden="true">
+                  <svg class="eye-on" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <svg class="eye-off" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M3 3l18 18"/></svg>
+                </span>
                 <span class="sr-only"><?= hp_t('隐藏分组「%s」（开启后访客看不到整组）', 'Hide group “%s” (visitors won’t see it)', h($g['name'])) ?></span>
               </label>
               <?php endif; ?>
@@ -2569,6 +2575,6 @@ $favDefault = hp_logo_favicon();
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-<script src="<?= hp_js_src('admin', '39') ?>" defer></script>
+<script src="<?= hp_js_src('admin', '40') ?>" defer></script>
 </body>
 </html>

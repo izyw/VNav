@@ -52,7 +52,7 @@ For a site you host yourself and want to open from any machine.
 - **Everything is visible without signing in**: links, groups and layout are public; the page is complete on open.
 - **Only you can sign in and change things**: sign-up is closed, and any other account already in the database is refused at login (the data stays; switch back to multi-user and it returns). Visitors can only read.
 - **Hidden links**: a few links you would rather not show can be marked hidden while editing or pasting; only you see them once signed in.
-- **Hidden groups**: hide a whole group from visitors with one switch — in the home page sidebar while editing, or on the group row in the admin. Every link inside goes with it; once signed in, hidden groups carry a crossed-out eye badge and a dashed outline.
+- **Hidden groups**: hide a whole group from visitors with one click on the eye — in the home page sidebar while editing, or on the group row in the admin (open eye = visible, slashed eye = hidden). Every link inside goes with it; once signed in, hidden groups carry a crossed-out eye badge, and while editing the slashed-eye button plus a dashed outline.
 - **One library only**: the sidebar no longer offers “site library / my library” — with one person there is only one library. Data lives in your account, and if that is still empty the site default is used, so an upgrade or a mode switch never leaves you staring at a blank page.
 - The admin also hides Users and the library switcher — one person does not need them.
 
@@ -122,7 +122,7 @@ Fetching needs outbound access from PHP. Without it everything still works — j
 
 ### Upgrade
 
-No reinstall. Upload the new zip on the Upgrade page of the admin: only program files are replaced, `data/` and `inc/config.php` are skipped, so links, groups and accounts are untouched. Upload the older zip to roll back.
+No reinstall. The System upgrade page in the admin can upgrade online: click Check for updates to ask GitHub for the latest official release, then pick Upgrade now to download it and replace program files automatically. You can also leave the auto-check switch on, or upload a zip as before. Only program files are replaced, `data/` and `inc/config.php` are skipped, so links, groups and accounts are untouched. Upload the older zip to roll back.
 
 ### Run it locally
 

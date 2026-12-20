@@ -31,6 +31,47 @@ function hp_changelog(): array
        自己没参与过的修订历史。以后每发一版，在最前面加一条即可。 */
     return [
         [
+            'ver'  => 'V1.2.10',
+            'date' => '2026-12-21',
+            'lead' => '这一版给后台的「系统升级」页补上了真正的在线升级：直接检查 GitHub 上的最新正式版、一键升级、可关的自动检测开关，以及「以后再说」。顺手把整组隐藏的滑块按钮换成了和链接管理同款的睁眼/划线眼，还修了英文界面后台脚本报错的老毛病。',
+            'sections' => [
+                [
+                    'title' => '在线升级',
+                    'items' => [
+                        '<strong>后台「系统升级」页</strong>新增「检测新版本」按钮：向 GitHub 查一次 <code>izyw/VNav</code> 的最新正式版；发现新版本会列出更新说明，并给出<strong>立即升级</strong>与<strong>以后再说</strong>两个选择。',
+                        '<strong>自动检测新版本</strong>滑块开关：打开时进入系统升级页会联网查一次版本号（只读不下载），关掉后只有手动点「检测新版本」才会联网。',
+                        '<strong>在线升级</strong>：从 GitHub 下载正式发布包的 zip，自动校验版本号与目录结构后，按上传升级包同一套流程覆盖程序文件 —— 不动 <code>inc/config.php</code> 与 <code>data/</code>，升级前照样自动留一份快照；升级完成后页面自动刷新。',
+                    ],
+                ],
+                [
+                    'title' => '整组隐藏按钮改为眼睛',
+                    'items' => [
+                        '后台「分组」管理页每个分组行的隐藏按钮、以及主页左侧分组栏编辑态的隐藏按钮，都由<strong>滑块</strong>换成与链接管理同款的<strong>睁眼/划线眼</strong>按钮：睁眼=访客可见，划线闭眼=访客不可见（强调色高亮）。滑块样式容易让人看不懂它管什么，眼睛一眼就认得。',
+                        '编辑态已有划线眼直接表达隐藏状态，侧栏里原先的隐藏角标会自动收起，避免多出一只眼。',
+                    ],
+                ],
+                [
+                    'title' => '后台侧栏顺序',
+                    'items' => [
+                        '左侧导航把「模式切换」挪到了「使用说明」下面（最底部），「系统升级」与「更新日志」现在相邻。',
+                    ],
+                ],
+                [
+                    'title' => '修复',
+                    'items' => [
+                        '英文界面下后台脚本此前因词典里有两条译文带真实换行、把 JS 字符串截断而整体失效；现已修掉，英文后台与前台脚本均通过语法校验。',
+                    ],
+                ],
+                [
+                    'title' => '怎么升级',
+                    'items' => [
+                        '下载本版，覆盖同名文件。不要覆盖 <code>inc/config.php</code> 与 <code>data/</code>。',
+                        '升级后按一次 <kbd>Ctrl</kbd> + <kbd>F5</kbd>，让浏览器丢掉旧的 JS/CSS 缓存。',
+                    ],
+                ],
+            ],
+        ],
+        [
             'ver'  => 'V1.2.9',
             'date' => '2026-12-20',
             'lead' => '这一版新增「整分组隐藏」：一整组不想让访客看到，拨一下滑块就够，组内链接跟着一起藏。同时把首页图标首次加载慢的问题从根上修了——雪碧图瘦身六成并提前预加载，首页 HTML 也真正走上了 Brotli。',
@@ -676,6 +717,47 @@ function hp_changelog(): array
 function hp_changelog_en(): array
 {
     return [
+        [
+            'ver'  => 'V1.2.10',
+            'date' => '2026-12-21',
+            'lead' => 'This release adds real online upgrading to the admin’s System upgrade page: check GitHub for the latest official release, upgrade in one click, an auto-check switch you can turn off, and a Later option. It also replaces the hide-group toggle switches with the same open/slashed eye button used for links, and fixes a broken admin script in the English interface.',
+            'sections' => [
+                [
+                    'title' => 'Online upgrade',
+                    'items' => [
+                        '<strong>Admin → System upgrade</strong> gains a <strong>Check for updates</strong> button that asks GitHub once for the latest official release of <code>izyw/VNav</code>. When a new version exists it lists the release notes and offers <strong>Upgrade now</strong> or <strong>Later</strong>.',
+                        'An <strong>Auto-check for updates</strong> switch: when on, opening the System upgrade page checks the version number once (read-only, nothing is downloaded); when off, it only goes online after you click Check for updates.',
+                        '<strong>Online upgrade</strong> downloads the release zip from GitHub, verifies its version and folder layout, then replaces program files through the same path as an uploaded package — <code>inc/config.php</code> and <code>data/</code> are never touched, a snapshot is taken first, and the page reloads when done.',
+                    ],
+                ],
+                [
+                    'title' => 'Hide-group button is now an eye',
+                    'items' => [
+                        'The hide button on each group row in <strong>Admin → Groups</strong>, and in the home page sidebar while editing, is no longer a <strong>toggle switch</strong> but the same <strong>open / slashed eye</strong> button used in link management: open eye = visitors can see it, slashed eye = hidden from visitors (highlighted in the accent colour). A switch was hard to read at a glance; an eye is not.',
+                        'While editing, the slashed eye already shows the hidden state, so the old sidebar hidden badge steps aside instead of showing a second eye.',
+                    ],
+                ],
+                [
+                    'title' => 'Admin sidebar order',
+                    'items' => [
+                        'Mode has moved below Guide to the very bottom of the left navigation, so System upgrade and Changelog now sit next to each other.',
+                    ],
+                ],
+                [
+                    'title' => 'Fixes',
+                    'items' => [
+                        'In the English interface the admin script used to fail entirely: two dictionary entries contained real line breaks that cut a JS string literal in half. Fixed — both admin and front-end scripts now pass syntax checks in English.',
+                    ],
+                ],
+                [
+                    'title' => 'Upgrading',
+                    'items' => [
+                        'Download this release and overwrite the matching files. Do not overwrite <code>inc/config.php</code> or <code>data/</code>.',
+                        'After upgrading, press <kbd>Ctrl</kbd> + <kbd>F5</kbd> once so the browser drops its old JS/CSS cache.',
+                    ],
+                ],
+            ],
+        ],
         [
             'ver'  => 'V1.2.9',
             'date' => '2026-12-20',

@@ -2,8 +2,8 @@
 /**
  * 默认链接库与分组库。
  *
- * 这份数据是从正式站（2026-12-06）导出的「网站默认」那一份：11 个分组、
- * 74 条站点。安装时如果 links 表是空的，就灌进去 ——
+ * 这份数据是从正式站（2026-12-21）导出的「网站默认」那一份：13 个分组、
+ * 85 条站点。安装时如果 links 表是空的，就灌进去 ——
  * 新装的人一打开就有东西可点，而不是面对一个空页面从零加起。
  *
  * 种子**不带图标**。图标是各家站点的 favicon，商标归各站点所有，
@@ -49,39 +49,51 @@ function hp_seed_groups(): array
   ),
   5 => 
   array (
-    'name' => 'AI 工具',
+    'name' => '博客',
     'icon' => '',
     'sort' => 60,
   ),
   6 => 
   array (
-    'name' => '开发',
+    'name' => '工具',
     'icon' => '',
     'sort' => 70,
   ),
   7 => 
   array (
-    'name' => '游戏',
+    'name' => 'AI',
     'icon' => '',
     'sort' => 80,
   ),
   8 => 
   array (
-    'name' => '生活',
+    'name' => '开发',
     'icon' => '',
     'sort' => 90,
   ),
   9 => 
   array (
-    'name' => '效率',
+    'name' => '游戏',
     'icon' => '',
     'sort' => 100,
   ),
   10 => 
   array (
-    'name' => '小说',
+    'name' => '生活',
     'icon' => '',
     'sort' => 110,
+  ),
+  11 => 
+  array (
+    'name' => '效率',
+    'icon' => '',
+    'sort' => 120,
+  ),
+  12 => 
+  array (
+    'name' => '小说',
+    'icon' => '',
+    'sort' => 130,
   ),
 );
 }
@@ -92,76 +104,58 @@ function hp_seed_links(): array
   0 => 
   array (
     'g' => '常用',
-    'title' => 'Chat Deepseek',
-    'url' => 'https://chat.deepseek.com',
-    'descr' => '国产推理模型，免费',
+    'title' => '知乎 - 有问题，就会有答案',
+    'url' => 'https://www.zhihu.com',
+    'descr' => '知乎，中文互联网高质量的问答社区和创作者聚集的原创内容平台，于 2011 年 1 月正式上线，以「让人们更好的分享知识、经验和见解，找到自己的解答」为品牌使命。知乎凭借认真、专业、友善的社区氛围、独特的产品机制以及结构化和易获得的优质内容，',
     'icon' => '',
     'sort' => 1,
   ),
   1 => 
   array (
     'g' => '常用',
-    'title' => '知乎 - 有问题，就会有答案',
-    'url' => 'https://www.zhihu.com',
-    'descr' => '知乎，中文互联网高质量的问答社区和创作者聚集的原创内容平台，于 2011 年 1 月正式上线，以「让人们更好的分享知识、经验和见解，找到自己的解答」为品牌使命。知乎凭借认真、专业、友善的社区氛围、独特的产品机制以及结构化和易获得的优质内容，',
+    'title' => '百度一下，你就知道',
+    'url' => 'https://www.baidu.com',
+    'descr' => '全球领先的中文搜索引擎、致力于让网民更便捷地获取信息，找到所求。百度超过千亿的中文网页数据库，可以瞬间找到相关的搜索结果。',
     'icon' => '',
     'sort' => 2,
   ),
   2 => 
   array (
     'g' => '常用',
-    'title' => '百度一下，你就知道',
-    'url' => 'https://www.baidu.com',
-    'descr' => '全球领先的中文搜索引擎、致力于让网民更便捷地获取信息，找到所求。百度超过千亿的中文网页数据库，可以瞬间找到相关的搜索结果。',
+    'title' => 'GitHub',
+    'url' => 'https://github.com',
+    'descr' => 'Join the world\'s most widely adopted, AI-powered developer platform where millions of developers, businesses, and the la',
     'icon' => '',
     'sort' => 3,
   ),
   3 => 
   array (
     'g' => '常用',
-    'title' => 'GitHub',
-    'url' => 'https://github.com',
-    'descr' => 'Join the world\'s most widely adopted, AI-powered developer platform where millions of developers, businesses, and the la',
+    'title' => 'ChatGPT',
+    'url' => 'https://chat.openai.com',
+    'descr' => 'OpenAI 的对话助手',
     'icon' => '',
     'sort' => 4,
   ),
   4 => 
   array (
     'g' => '常用',
-    'title' => 'ChatGPT',
-    'url' => 'https://chat.openai.com',
-    'descr' => 'OpenAI 的对话助手',
+    'title' => 'Sina Visitor System',
+    'url' => 'https://weibo.com',
+    'descr' => '随时随地发现新鲜事',
     'icon' => '',
     'sort' => 5,
   ),
   5 => 
   array (
     'g' => '常用',
-    'title' => 'bilibili',
-    'url' => 'https://www.bilibili.com',
-    'descr' => '哔哩哔哩（bilibili.com)是国内知名的视频弹幕网站，这里有及时的动漫新番，活跃的ACG氛围，有创意的Up主。大家可以在这里找到许多欢乐。',
-    'icon' => '',
-    'sort' => 6,
-  ),
-  6 => 
-  array (
-    'g' => '常用',
-    'title' => 'Sina Visitor System',
-    'url' => 'https://weibo.com',
-    'descr' => '随时随地发现新鲜事',
-    'icon' => '',
-    'sort' => 7,
-  ),
-  7 => 
-  array (
-    'g' => '常用',
     'title' => 'The AI workspace that works for you.',
     'url' => 'https://www.notion.so',
     'descr' => 'Build Custom Agents, search across all your apps, and automate busywork. The AI workspace where teams get more done, fas',
     'icon' => '',
-    'sort' => 8,
+    'sort' => 6,
   ),
-  8 => 
+  6 => 
   array (
     'g' => '影音',
     'title' => '爱奇艺 iQIYI-热门独播剧集在线观看',
@@ -170,7 +164,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 1,
   ),
-  9 => 
+  7 => 
   array (
     'g' => '影音',
     'title' => 'Douyin',
@@ -179,16 +173,16 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 2,
   ),
-  10 => 
+  8 => 
   array (
     'g' => '影音',
-    'title' => 'YouTube',
-    'url' => 'https://www.youtube.com',
-    'descr' => 'Enjoy the videos and music you love, upload original content, and share it all with friends, family, and the world on Yo',
+    'title' => 'bilibili',
+    'url' => 'https://www.bilibili.com',
+    'descr' => '哔哩哔哩（bilibili.com)是国内知名的视频弹幕网站，这里有及时的动漫新番，活跃的ACG氛围，有创意的Up主。大家可以在这里找到许多欢乐。',
     'icon' => '',
     'sort' => 3,
   ),
-  11 => 
+  9 => 
   array (
     'g' => '影音',
     'title' => '芒果TV-天生青春',
@@ -197,7 +191,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 4,
   ),
-  12 => 
+  10 => 
   array (
     'g' => '影音',
     'title' => '腾讯视频',
@@ -206,7 +200,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 5,
   ),
-  13 => 
+  11 => 
   array (
     'g' => '影音',
     'title' => 'Youku',
@@ -215,7 +209,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 6,
   ),
-  14 => 
+  12 => 
   array (
     'g' => '影音',
     'title' => '斗鱼 - 看见每种热爱',
@@ -224,7 +218,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 7,
   ),
-  15 => 
+  13 => 
   array (
     'g' => '影音',
     'title' => 'QQ音乐',
@@ -233,7 +227,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 8,
   ),
-  16 => 
+  14 => 
   array (
     'g' => '影音',
     'title' => '虎牙直播-技术驱动娱乐-弹幕式互动直播平台',
@@ -242,7 +236,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 9,
   ),
-  17 => 
+  15 => 
   array (
     'g' => '影音',
     'title' => '快手',
@@ -251,7 +245,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 10,
   ),
-  18 => 
+  16 => 
   array (
     'g' => '影音',
     'title' => '快看漫画_官方漫画_漫画大全免费在线观看',
@@ -260,7 +254,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 11,
   ),
-  19 => 
+  17 => 
   array (
     'g' => '影音',
     'title' => '哔哩哔哩漫画 - bilibili 正版漫画平台',
@@ -269,7 +263,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 12,
   ),
-  20 => 
+  18 => 
   array (
     'g' => '影音',
     'title' => '网易云音乐',
@@ -278,25 +272,25 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 13,
   ),
-  21 => 
-  array (
-    'g' => '云服务',
-    'title' => 'Gmail',
-    'url' => 'https://mail.google.com',
-    'descr' => '谷歌旗下的电子邮箱服务',
-    'icon' => '',
-    'sort' => 1,
-  ),
-  22 => 
+  19 => 
   array (
     'g' => '云服务',
     'title' => 'Mass VPS hosting on Enterprise equipment',
     'url' => 'https://bandwagonhost.com/',
     'descr' => 'Inexpensive VPS hosting on premium hardware with RAID-10 SAS disks and E5 CPUs. Premium Gigabit bandwidth.',
     'icon' => '',
+    'sort' => 1,
+  ),
+  20 => 
+  array (
+    'g' => '云服务',
+    'title' => 'VPS产品库存状态',
+    'url' => 'https://stock.vpszdm.com/',
+    'descr' => '',
+    'icon' => '',
     'sort' => 2,
   ),
-  23 => 
+  21 => 
   array (
     'g' => '论坛',
     'title' => 'Coolapk',
@@ -305,7 +299,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 1,
   ),
-  24 => 
+  22 => 
   array (
     'g' => '论坛',
     'title' => 'Tieba Baidu',
@@ -314,7 +308,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 2,
   ),
-  25 => 
+  23 => 
   array (
     'g' => '论坛',
     'title' => 'V2EX',
@@ -323,7 +317,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 3,
   ),
-  26 => 
+  24 => 
   array (
     'g' => '论坛',
     'title' => '豆瓣',
@@ -332,7 +326,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 4,
   ),
-  27 => 
+  25 => 
   array (
     'g' => '论坛',
     'title' => '卡饭论坛',
@@ -341,7 +335,16 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 5,
   ),
-  28 => 
+  26 => 
+  array (
+    'g' => '论坛',
+    'title' => 'NodeSeek',
+    'url' => 'https://www.nodeseek.com/',
+    'descr' => 'Nodeseek is a place for people who love web development, hosting, vps / server and other geek things',
+    'icon' => '',
+    'sort' => 6,
+  ),
+  27 => 
   array (
     'g' => '资讯',
     'title' => '36Kr',
@@ -350,7 +353,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 1,
   ),
-  29 => 
+  28 => 
   array (
     'g' => '资讯',
     'title' => '少数派 - 高效工作，品质生活',
@@ -359,7 +362,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 2,
   ),
-  30 => 
+  29 => 
   array (
     'g' => '资讯',
     'title' => '今日头条',
@@ -368,7 +371,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 3,
   ),
-  31 => 
+  30 => 
   array (
     'g' => '资讯',
     'title' => '虎嗅网',
@@ -377,7 +380,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 4,
   ),
-  32 => 
+  31 => 
   array (
     'g' => '资讯',
     'title' => '东方财富网：财经门户，提供专业的财经、股票、行情、证券、基金、理财、银行、保险、',
@@ -386,7 +389,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 5,
   ),
-  33 => 
+  32 => 
   array (
     'g' => '资讯',
     'title' => '雪球 - 聪明的投资者都在这里',
@@ -395,7 +398,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 6,
   ),
-  34 => 
+  33 => 
   array (
     'g' => '资讯',
     'title' => '果壳 科技有意思',
@@ -404,7 +407,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 7,
   ),
-  35 => 
+  34 => 
   array (
     'g' => '资讯',
     'title' => '煎蛋 - 地球上没有新鲜事',
@@ -413,7 +416,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 8,
   ),
-  36 => 
+  35 => 
   array (
     'g' => '资讯',
     'title' => '小红书',
@@ -422,88 +425,214 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 9,
   ),
+  36 => 
+  array (
+    'g' => '博客',
+    'title' => '阮一峰的网络日志',
+    'url' => 'https://www.ruanyifeng.com/blog',
+    'descr' => '中文技术写作的老牌博客',
+    'icon' => '',
+    'sort' => 1,
+  ),
   37 => 
   array (
-    'g' => 'AI 工具',
+    'g' => '博客',
+    'title' => '月光博客-关注互联网和搜索引擎的IT科技博客',
+    'url' => 'https://www.williamlong.info/',
+    'descr' => '月光博客，是专注于业界、互联网、搜索引擎优化、社会化网络、IT技术、谷歌地图、建站、软件等领域的原创IT科技博客，作者龙威廉。',
+    'icon' => '',
+    'sort' => 2,
+  ),
+  38 => 
+  array (
+    'g' => '博客',
+    'title' => '异次元软件世界 - 软件改变生活！',
+    'url' => 'https://www.iplaysoft.com/',
+    'descr' => '极具人气和特色的软件网站！专注于推荐优秀软件、APP应用和互联网资源，每篇图文评测都极其用心，并提供大量软件资源下载。',
+    'icon' => '',
+    'sort' => 3,
+  ),
+  39 => 
+  array (
+    'g' => '博客',
+    'title' => '松松网 - 卢松松博客 - 为草根创业者提供网络推广知识',
+    'url' => 'https://lusongsong.com/',
+    'descr' => '松松网（卢松松博客）从2009年创立至今，已经成为国内知名的垂直网站之一。我们一直致力于提供前沿的网络推广知识，为草根站长与创业者提供全面的网络推广、网络营销、网站优化、创业故事等文章。',
+    'icon' => '',
+    'sort' => 4,
+  ),
+  40 => 
+  array (
+    'g' => '博客',
+    'title' => '小众软件 - 分享免费、小巧、实用、有趣、绿色的软件',
+    'url' => 'https://www.appinn.com/',
+    'descr' => '小众软件是一个分享、体验、评测电脑软件、手机应用、互联网产品的网站',
+    'icon' => '',
+    'sort' => 5,
+  ),
+  41 => 
+  array (
+    'g' => '博客',
+    'title' => '我爱怀旧网',
+    'url' => 'https://www.52huaijiu.com/',
+    'descr' => '我爱怀旧网专注分享怀旧故事，共寻美好回忆，怀旧经典老歌、粤语金曲、怀旧经典老游戏、老图、旧物、80后怀旧小零食、童年怀旧玩具、童年记忆等内容！',
+    'icon' => '',
+    'sort' => 6,
+  ),
+  42 => 
+  array (
+    'g' => '博客',
+    'title' => '东评西就',
+    'url' => 'https://dongjunke.cn/',
+    'descr' => '80 后互联网老司机，专注于科技互联网、社交媒体运营领域。',
+    'icon' => '',
+    'sort' => 7,
+  ),
+  43 => 
+  array (
+    'g' => '博客',
+    'title' => '科技喵仔｜AI、开源工具与上网教程',
+    'url' => 'https://www.kejimiaozai.com/',
+    'descr' => 'AI、开源工具和海外上网教程，亲手试过再写',
+    'icon' => '',
+    'sort' => 8,
+  ),
+  44 => 
+  array (
+    'g' => '博客',
+    'title' => '清风不识字',
+    'url' => 'https://blog.000018.xyz/',
+    'descr' => '',
+    'icon' => '',
+    'sort' => 9,
+  ),
+  45 => 
+  array (
+    'g' => '工具',
+    'title' => 'IPCheck.ing',
+    'url' => 'https://ipcheck.ing/',
+    'descr' => 'A better and open-source IP toolbox: check your IP address & geolocation, test IP for WebRTC and DNS IP leaks, run an IP',
+    'icon' => '',
+    'sort' => 1,
+  ),
+  46 => 
+  array (
+    'g' => '工具',
+    'title' => 'TinyPNG',
+    'url' => 'https://tinypng.com',
+    'descr' => 'Free online image optimizer for faster websites! Reduce the file size of AVIF, JPEG XL, WebP, PNG and JPEG images with T',
+    'icon' => '',
+    'sort' => 2,
+  ),
+  47 => 
+  array (
+    'g' => '工具',
+    'title' => 'Itdog',
+    'url' => 'https://www.itdog.cn/',
+    'descr' => '',
+    'icon' => '',
+    'sort' => 3,
+  ),
+  48 => 
+  array (
+    'g' => 'AI',
     'title' => '豆包 - 字节跳动旗下 AI 智能助手',
     'url' => 'https://www.doubao.com',
     'descr' => 'Seedance 2.0 视频生成模型现已全面接入豆包，现在登录即可免费使用！豆包 是你的 AI 聊天智能对话问答助手，写作文案翻译编程工具。豆包为你答疑解惑，提供灵感，辅助创作，也可以和你畅聊任何你感兴趣的话题',
     'icon' => '',
     'sort' => 1,
   ),
-  38 => 
+  49 => 
   array (
-    'g' => 'AI 工具',
+    'g' => 'AI',
+    'title' => 'Chat Deepseek',
+    'url' => 'https://chat.deepseek.com',
+    'descr' => '国产推理模型，免费',
+    'icon' => '',
+    'sort' => 2,
+  ),
+  50 => 
+  array (
+    'g' => 'AI',
+    'title' => 'OpenCode Console',
+    'url' => 'https://opencode.ai/console',
+    'descr' => 'High-quality inference for frontier and open-weight models, low-cost subscriptions with generous limits, and tools to ma',
+    'icon' => '',
+    'sort' => 3,
+  ),
+  51 => 
+  array (
+    'g' => 'AI',
     'title' => 'WorkBuddy - AI Agent 办公新范式',
     'url' => 'https://www.workbuddy.cn/',
     'descr' => 'WorkBuddy 是腾讯云代码助手推出的 AI Agent 办公工具，自主规划并交付多模态复杂任务结果，支持多 Agents 并行工作，极致提效。',
     'icon' => '',
-    'sort' => 2,
+    'sort' => 4,
   ),
-  39 => 
+  52 => 
   array (
-    'g' => 'AI 工具',
+    'g' => 'AI',
     'title' => 'Chat Deepseek',
     'url' => 'https://chat.deepseek.com/',
     'descr' => '',
     'icon' => '',
-    'sort' => 3,
+    'sort' => 5,
   ),
-  40 => 
+  53 => 
   array (
-    'g' => 'AI 工具',
+    'g' => 'AI',
     'title' => 'Platform Deepseek',
     'url' => 'https://platform.deepseek.com/usage',
     'descr' => '',
     'icon' => '',
-    'sort' => 4,
+    'sort' => 6,
   ),
-  41 => 
+  54 => 
   array (
-    'g' => 'AI 工具',
+    'g' => 'AI',
     'title' => '即梦AI - 即刻造梦',
     'url' => 'https://jimeng.jianying.com',
     'descr' => '即梦AI一站式智能创作平台，即刻造梦。提供AI绘画和AIGC视频创作体验，拥有激发无限创作灵感的社区。让即梦AI开启您的智能创作之旅，探索梦境实现的无限可能！',
     'icon' => '',
-    'sort' => 5,
+    'sort' => 7,
   ),
-  42 => 
+  55 => 
   array (
-    'g' => 'AI 工具',
+    'g' => 'AI',
     'title' => 'Kimi AI 官网：K3.1 Pro 上线，编程与智能体任务全面升级',
     'url' => 'https://www.kimi.com',
     'descr' => '全新 Kimi K3.1 Pro 正式上线：轻松应对复杂编程项目、构建 3D 模型、开展深度金融研究，以更强大的智能体能力，高效完成更多复杂任务。',
     'icon' => '',
-    'sort' => 6,
+    'sort' => 8,
   ),
-  43 => 
+  56 => 
   array (
-    'g' => 'AI 工具',
+    'g' => 'AI',
     'title' => 'Perplexity Ai',
     'url' => 'https://www.perplexity.ai',
     'descr' => '带出处的 AI 搜索',
     'icon' => '',
-    'sort' => 7,
+    'sort' => 9,
   ),
-  44 => 
+  57 => 
   array (
-    'g' => 'AI 工具',
+    'g' => 'AI',
     'title' => '‎Google Gemini',
     'url' => 'https://gemini.google.com',
     'descr' => 'Meet Gemini, Google’s AI assistant. Get help with writing, planning, brainstorming, and more. Experience the power of ge',
     'icon' => '',
-    'sort' => 8,
+    'sort' => 10,
   ),
-  45 => 
+  58 => 
   array (
-    'g' => 'AI 工具',
+    'g' => 'AI',
     'title' => 'App unavailable in region',
     'url' => 'https://claude.ai',
     'descr' => 'Anthropic 的对话助手',
     'icon' => '',
-    'sort' => 9,
+    'sort' => 11,
   ),
-  46 => 
+  59 => 
   array (
     'g' => '开发',
     'title' => 'Cloudflare: Build for the agent era',
@@ -512,7 +641,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 1,
   ),
-  47 => 
+  60 => 
   array (
     'g' => '开发',
     'title' => 'Docker Hub Container Image Library | App',
@@ -521,34 +650,25 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 2,
   ),
-  48 => 
-  array (
-    'g' => '开发',
-    'title' => '阮一峰的网络日志',
-    'url' => 'https://www.ruanyifeng.com/blog',
-    'descr' => '中文技术写作的老牌博客',
-    'icon' => '',
-    'sort' => 3,
-  ),
-  49 => 
+  61 => 
   array (
     'g' => '开发',
     'title' => '1Panel',
     'url' => 'https://1panel.cn',
     'descr' => '1Panel 是现代化的开源 Linux 服务器运维管理面板，同时也是新一代的 AI 服务器管理面板。它通过直观的 Web 界面，为用户提供一站式的服务器管理能力。',
     'icon' => '',
-    'sort' => 4,
+    'sort' => 3,
   ),
-  50 => 
+  62 => 
   array (
     'g' => '开发',
     'title' => '菜鸟教程',
     'url' => 'https://www.runoob.com',
     'descr' => '学的不仅是技术，更是梦想！',
     'icon' => '',
-    'sort' => 5,
+    'sort' => 4,
   ),
-  51 => 
+  63 => 
   array (
     'g' => '游戏',
     'title' => 'Taptap',
@@ -557,7 +677,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 1,
   ),
-  52 => 
+  64 => 
   array (
     'g' => '游戏',
     'title' => 'Welcome to Steam',
@@ -566,7 +686,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 2,
   ),
-  53 => 
+  65 => 
   array (
     'g' => '游戏',
     'title' => '游民星空',
@@ -575,7 +695,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 3,
   ),
-  54 => 
+  66 => 
   array (
     'g' => '游戏',
     'title' => 'NGA玩家社区',
@@ -584,7 +704,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 4,
   ),
-  55 => 
+  67 => 
   array (
     'g' => '游戏',
     'title' => '在线 DOS 游戏',
@@ -593,7 +713,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 5,
   ),
-  56 => 
+  68 => 
   array (
     'g' => '生活',
     'title' => '携程旅行网:酒店预订,机票预订查询,旅游度假,商旅管理',
@@ -602,7 +722,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 1,
   ),
-  57 => 
+  69 => 
   array (
     'g' => '生活',
     'title' => '中国铁路12306网站',
@@ -611,7 +731,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 2,
   ),
-  58 => 
+  70 => 
   array (
     'g' => '生活',
     'title' => '飞机票查询',
@@ -620,7 +740,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 3,
   ),
-  59 => 
+  71 => 
   array (
     'g' => '生活',
     'title' => '机票查询预订，酒店预订，旅游团购，度假搜索，门票预订',
@@ -629,7 +749,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 4,
   ),
-  60 => 
+  72 => 
   array (
     'g' => '生活',
     'title' => 'Apple',
@@ -638,7 +758,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 5,
   ),
-  61 => 
+  73 => 
   array (
     'g' => '生活',
     'title' => '爱范儿',
@@ -647,7 +767,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 6,
   ),
-  62 => 
+  74 => 
   array (
     'g' => '效率',
     'title' => '飞书文档-可多人实时编辑的在线文档高效协同办公软件',
@@ -656,7 +776,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 1,
   ),
-  63 => 
+  75 => 
   array (
     'g' => '效率',
     'title' => '腾讯文档',
@@ -665,7 +785,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 2,
   ),
-  64 => 
+  76 => 
   array (
     'g' => '效率',
     'title' => '石墨文档官网',
@@ -674,7 +794,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 3,
   ),
-  65 => 
+  77 => 
   array (
     'g' => '效率',
     'title' => '163网易免费邮-你的专业电子邮局',
@@ -683,7 +803,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 4,
   ),
-  66 => 
+  78 => 
   array (
     'g' => '效率',
     'title' => '腾讯会议官方——腾讯会议 会开会',
@@ -692,7 +812,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 5,
   ),
-  67 => 
+  79 => 
   array (
     'g' => '效率',
     'title' => '语雀，为每一个人提供优秀的文档和知识库工具 · 语雀',
@@ -701,16 +821,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 6,
   ),
-  68 => 
-  array (
-    'g' => '效率',
-    'title' => 'TinyPNG',
-    'url' => 'https://tinypng.com',
-    'descr' => 'Free online image optimizer for faster websites! Reduce the file size of AVIF, JPEG XL, WebP, PNG and JPEG images with T',
-    'icon' => '',
-    'sort' => 7,
-  ),
-  69 => 
+  80 => 
   array (
     'g' => '小说',
     'title' => 'Qidian',
@@ -719,7 +830,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 1,
   ),
-  70 => 
+  81 => 
   array (
     'g' => '小说',
     'title' => '小说,番茄小说网_好看的小说尽在番茄小说官网',
@@ -728,7 +839,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 2,
   ),
-  71 => 
+  82 => 
   array (
     'g' => '小说',
     'title' => '七猫中文网-全本免费小说-免费小说排行榜',
@@ -737,7 +848,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 3,
   ),
-  72 => 
+  83 => 
   array (
     'g' => '小说',
     'title' => '微信读书',
@@ -746,7 +857,7 @@ function hp_seed_links(): array
     'icon' => '',
     'sort' => 4,
   ),
-  73 => 
+  84 => 
   array (
     'g' => '小说',
     'title' => '刺猬猫阅读',

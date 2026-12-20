@@ -277,7 +277,7 @@ hp_log_visit(false, '/');
           （设计令牌 + 按钮 + 表单），不能在上面重写主页样式，否则会连带
           改坏后台。所以主页的推倒重来单独落在 home.css，全部规则挂在
           body.hp 之下 —— 作用域只在主页，后台零影响。 */ ?>
-<link rel="stylesheet" href="assets/home.css?v=65">
+<link rel="stylesheet" href="assets/home.css?v=66">
 <?php /* 皮肤 CSS 必须排在 home.css 之后：靠「特异性 +1 属性选择器」与
          「后加载」双重压过 home.css 的结构规则，顺序反了只能改色改不动结构。
 
@@ -751,16 +751,17 @@ if ($__isAdmin) {
                      id=0 是「未分组/全部」，不是真分组，不给删。
                      游客也输出：删除走本地沙盒，见 guest.js。 */ ?>
             <?php if ((int)$g['id'] > 0): ?>
-            <?php /* 编辑态专属的整组隐藏滑块：样式与后台/浮层里的 .switch 同源
-                     （同一颗 .sw-track，缩成侧栏尺寸）。用 role=switch 的 span
-                     而不是嵌 input：<a> 里不许放可交互表单控件，点击由 app.js
-                     捕获阶段拦下并翻转 aria-checked。 */ ?>
+            <?php /* 编辑态专属的整组隐藏眼睛（2026-12-21 滑块改眼睛）：外观照抄
+                     后台链接管理/分组管理的睁眼/划线眼 —— 睁眼=公开，划线闭眼=
+                     隐藏（强调色高亮）。用 role=switch 的 span 而不是嵌 input：
+                     <a> 里不许放可交互表单控件，点击由 app.js 捕获阶段拦下并
+                     翻转 aria-checked。 */ ?>
             <?php if (hp_single_mode()): ?>
-            <span class="gnav-sw" role="switch" tabindex="0"
+            <span class="gnav-eye" role="switch" tabindex="0"
                   aria-checked="<?= $gHid ? 'true' : 'false' ?>"
                   data-hide-group="<?= (int)$g['id'] ?>"
-                  title="隐藏分组：开启后访客看不到整组"
-                  aria-label="<?= h(hp_t('隐藏分组：%s', 'Hide group: %s', $nm)) ?>"><span class="sw-track" aria-hidden="true"></span></span>
+                  title="切换可见性：睁眼=公开，划线眼=隐藏（访客看不到整组）"
+                  aria-label="<?= h(hp_t('隐藏分组：%s', 'Hide group: %s', $nm)) ?>"><svg class="eye-on" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-off" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M3 3l18 18"/></svg></span>
             <?php endif; ?>
             <span class="gnav-del" role="button" tabindex="0"
                   data-del-group="<?= (int)$g['id'] ?>"
@@ -1420,9 +1421,9 @@ if ($__isAdmin) {
 <!-- 顺序：guest.js 先按本地数据重建侧栏/主区，ui.js 和 app.js 再绑事件。
      反过来的话 ui.js 缓存的 .gnav-item 引用会在重建后失效，
      分组高亮和点击滚动全部失灵（实测坑）。三个都 defer，按文档顺序执行。 -->
-<script src="<?= hp_js_src('guest', '59') ?>" defer></script>
+<script src="<?= hp_js_src('guest', '60') ?>" defer></script>
 <script src="<?= hp_js_src('ui', '56') ?>" defer></script>
-<script src="<?= hp_js_src('app', '63') ?>" defer></script>
+<script src="<?= hp_js_src('app', '64') ?>" defer></script>
 
 </body>
 </html>
