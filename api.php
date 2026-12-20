@@ -289,6 +289,7 @@ $ADMIN_ONLY = [
     'icon_sync', 'icon_refill', 'icon_gc', 'icon_purge', 'icon_webp',
     'site_logo', 'site_logo_upload',
     'upgrade_apply', 'upgrade_rollback', 'upgrade_drop_snapshot', 'upgrade_inspect',
+    'upgrade_check', 'upgrade_online',
     'meta_refresh', 'meta_refresh_stats',
 ];
 if (in_array($action, $ADMIN_ONLY, true)) {
@@ -1076,6 +1077,10 @@ try {
                 'acl_list_type' => 'enum:deny,allow',
                 // 界面语言：中文 / English（安装时也选一次，这里可改）
                 'site_lang'     => 'enum:zh,en',
+                // 系统升级页：进入时是否自动向 GitHub 查一次最新版本号（只读，不下载）
+                'auto_update_check'   => 'bool',
+                // 「以后再说」记住的版本号：自动检测到同一版本时不展开升级操作区
+                'update_skip_version' => 'str',
             ];
             $saved = 0;
             foreach ($allow as $k => $rule) {
@@ -1392,6 +1397,56 @@ try {
             json_ok(['stats' => hp_meta_refresh_stats()]);
         }
 
+        /* ---------- 在线升级（2026-12-21）----------
+           upgrade_check   ：服务端查 GitHub 最新正式版并对比版本号，不下载任何东西。
+           upgrade_online  ：服务端下载 zip → hp_upgrade_inspect → hp_upgrade_apply，
+           与上传升级同一条路（快照、保护 config/data、迁移都在 apply 里）。
+           两个都在 $ADMIN_ONLY；仓库与下载地址写死在 inc/upgrade.php，不收前端 URL。 */
+        case 'upgrade_check': {
+            require_once __DIR__ . '/inc/upgrade.php';
+            $r = hp_upgrade_check_latest();
+            if (!$r['ok']) {
+                json_err($r['error']);
+            }
+            $r['skipped'] = setting('update_skip_version', '');
+            json_ok($r);
+        }
+        case 'upgrade_online': {
+            require_once __DIR__ . '/inc/upgrade.php';
+            @set_time_limit(300);
+            $info = hp_upgrade_check_latest();
+            if (!$info['ok']) {
+                json_err($info['error']);
+            }
+            if (!$info['has_update']) {
+                json_err(hp_t('当前已经是最新版本，无需在线升级', 'You are already on the latest version — no online upgrade needed'));
+            }
+            $tmp = hp_upgrade_tmp() . '/online-' . bin2hex(random_bytes(6)) . '.zip';
+            try {
+                $dl = hp_upgrade_download((string)$info['zip_url'], $tmp);
+                if (!$dl['ok']) {
+                    @unlink($tmp);
+                    json_err($dl['error']);
+                }
+                $inspect = hp_upgrade_inspect($tmp);
+                if (!$inspect['ok']) {
+                    @unlink($tmp);
+                    json_err($inspect['error']);
+                }
+                $res = hp_upgrade_apply($tmp, (string)$inspect['prefix']);
+                @unlink($tmp);
+                json_ok([
+                    'from'    => $res['from'],
+                    'to'      => $res['to'],
+                    'files'   => $res['files'],
+                    'skipped' => $res['skipped'],
+                    'backup'  => basename((string)$res['backup']),
+                ]);
+            } catch (Throwable $e) {
+                @unlink($tmp);
+                hp_op_failure($action, '在线升级', $e);
+            }
+        }
         /* ---------- 升级 ----------
            走 multipart 上传，不是 JSON —— 所以从 $_FILES 读，
            不经过上面那段 json_decode 的 $body。 */

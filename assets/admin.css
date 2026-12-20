@@ -1648,7 +1648,78 @@
   transition: width .35s var(--ease-out);
 }
 .up-bar > span.is-bad { background: #ff8fa3; }
-#upLog { margin: 10px 0 0; font-size: 13px; line-height: 1.6; }
+#upLog,
+#upOnlineLog { margin: 10px 0 0; font-size: 13px; line-height: 1.6; }
+
+/* ---------- 升级页：在线升级（2026-12-21） ---------- */
+.up-result {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg-0) 34%, transparent);
+}
+.up-result.is-new {
+  border-color: color-mix(in srgb, var(--acc) 45%, var(--line));
+  background: color-mix(in srgb, var(--acc) 7%, transparent);
+}
+.up-result-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.up-result-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-3);
+  flex: 0 0 auto;
+}
+.up-result-dot.is-ok  { background: #4ade9e; box-shadow: 0 0 0 3px rgba(74, 222, 158, .16); }
+.up-result-dot.is-new { background: var(--acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 22%, transparent); }
+.up-result-dot.is-bad { background: #ff8fa3; box-shadow: 0 0 0 3px rgba(255, 125, 146, .18); }
+.up-result-title { margin: 0; font-size: 14.5px; font-weight: 700; color: var(--text); }
+.up-result-ver {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: var(--acc);
+  background: color-mix(in srgb, var(--acc) 14%, transparent);
+}
+.up-result-meta {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--text-2);
+  word-break: break-word;
+}
+.up-result-notes {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg-0) 45%, transparent);
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--text-2);
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 240px;
+  overflow: auto;
+}
+.up-result-acts {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.up-result-acts .btn-primary,
+.up-result-acts .btn-ghost { min-height: 38px; }
 
 /* ---------- 升级页：快照列表 ---------- */
 .snap-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }

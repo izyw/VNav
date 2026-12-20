@@ -1137,6 +1137,188 @@
     const upBar    = $('#upBar');
     const upLog    = $('#upLog');
 
+    /* ---- 在线升级（2026-12-21） ----
+       检测：服务端查 GitHub 最新正式版；升级：服务端下载 zip 后走和上传包同一套
+       inspect/apply。自动检测只在进入本页时跑一次；点过「以后再说」的版本，
+       自动检测只给一行轻提示，手动点「检测新版本」仍会展开升级选项。 */
+    const upCheck = $('#upCheck');
+    if (upCheck) {
+      const upAuto   = $('#upAuto');
+      const upRes    = $('#upResult');
+      const upRDot   = $('#upResDot');
+      const upRTitle = $('#upResTitle');
+      const upRVer   = $('#upResVer');
+      const upRMeta  = $('#upResMeta');
+      const upRNotes = $('#upResNotes');
+      const upRActs  = $('#upResActs');
+      const upRLink  = $('#upResLink');
+      const upNow    = $('#upNow');
+      const upLater  = $('#upLater');
+      const upOBox   = $('#upOnlineProgress');
+      const upOBar   = $('#upOnlineBar');
+      const upOLog   = $('#upOnlineLog');
+
+      let upChecking = false;
+
+      const setDot = cls => {
+        if (upRDot) upRDot.className = 'up-result-dot' + (cls ? ' ' + cls : '');
+      };
+
+      const showRes = (r, auto) => {
+        const has = !!r.has_update;
+        const cur = r.current || '';
+        const latest = r.latest || '';
+        upRes.hidden = false;
+        upRes.classList.toggle('is-new', has);
+        upRNotes.hidden = true;
+        upRNotes.textContent = '';
+        upRLink.hidden = true;
+        upRMeta.hidden = false;
+        upRActs.hidden = true;
+        if (has && auto && r.skipped && r.skipped === latest) {
+          setDot('');
+          upRTitle.textContent = '发现新版本';
+          upRVer.hidden = false;
+          upRVer.textContent = latest;
+          upRMeta.textContent = '之前选了「以后再说」。点右上角「检测新版本」可查看升级选项';
+        } else if (has) {
+          setDot('is-new');
+          upRTitle.textContent = '发现新版本';
+          upRVer.hidden = false;
+          upRVer.textContent = latest;
+          upRMeta.textContent = `当前版本 ${cur} · GitHub 最新正式版 ${latest}`;
+          if (r.notes) {
+            upRNotes.textContent = r.notes;
+            upRNotes.hidden = false;
+          }
+          if (r.url) { upRLink.href = r.url; upRLink.hidden = false; }
+          upRActs.hidden = false;
+          upNow.hidden = false;
+          upLater.hidden = false;
+        } else {
+          setDot('is-ok');
+          upRTitle.textContent = '已是最新版本';
+          upRVer.hidden = false;
+          upRVer.textContent = cur;
+          upRMeta.textContent = `GitHub 最新正式版 ${latest}`;
+        }
+      };
+
+      const showCheckErr = msg => {
+        upRes.hidden = false;
+        upRes.classList.remove('is-new');
+        setDot('is-bad');
+        upRTitle.textContent = '暂时无法检测新版本';
+        upRVer.hidden = true;
+        upRMeta.hidden = false;
+        upRMeta.textContent = msg;
+        upRNotes.hidden = true;
+        upRLink.hidden = true;
+        upRActs.hidden = true;
+      };
+
+      const runCheck = async auto => {
+        if (upChecking) return;
+        upChecking = true;
+        busy(upCheck, true, '检测中…', '检测新版本');
+        try {
+          const r = await api({ action: 'upgrade_check' });
+          showRes(r, auto);
+        } catch (err) {
+          showCheckErr(err.message);
+        } finally {
+          upChecking = false;
+          busy(upCheck, false, '检测中…', '检测新版本');
+        }
+      };
+
+      upCheck.addEventListener('click', () => runCheck(false));
+
+      if (upAuto) {
+        upAuto.addEventListener('change', async () => {
+          const on = upAuto.checked;
+          upAuto.disabled = true;
+          try {
+            await api({ action: 'save_settings', auto_update_check: on ? '1' : '0' });
+            toast(on ? '已开启自动检测新版本' : '已关闭自动检测新版本');
+            if (on) runCheck(true);
+          } catch (err) {
+            upAuto.checked = !on;
+            toast(err.message, true);
+          }
+          upAuto.disabled = false;
+        });
+        // 进页面时按上次保存的开关自动查一次（只读，不下载任何东西）
+        if (upAuto.checked) runCheck(true);
+      }
+
+      upLater.addEventListener('click', async () => {
+        const v = upRVer.hidden ? '' : upRVer.textContent.trim();
+        upLater.disabled = true;
+        try {
+          if (v) await api({ action: 'save_settings', update_skip_version: v });
+          upRes.hidden = true;
+          toast('已选以后再说');
+        } catch (err) {
+          toast(err.message, true);
+        }
+        upLater.disabled = false;
+      });
+
+      upNow.addEventListener('click', async () => {
+        if (!confirm(
+          '开始在线升级：\n\n' +
+          '· 会从 GitHub 下载最新正式版，覆盖站点里的程序文件\n' +
+          '· 不会动 inc/config.php 与 data/ 里的数据\n' +
+          '· 升级前会自动做一份快照\n\n' +
+          '确认继续？'
+        )) return;
+
+        /* 先藏掉入口并亮出进度条：下载 + 解包可能要几十秒，
+           fetch 没有进度事件，用定时器让进度条走到 90% 等结果回来。 */
+        upRes.hidden = true;
+        upOBox.hidden = false;
+        upOBar.classList.remove('is-bad');
+        upOBar.style.width = '8%';
+        upOLog.textContent = '正在从 GitHub 下载升级包…';
+        busy(upNow, true, '升级中…', '立即升级');
+        upCheck.disabled = true;
+        if (upAuto) upAuto.disabled = true;
+
+        let pct = 8;
+        const timer = setInterval(() => {
+          pct = Math.min(90, pct + 3);
+          upOBar.style.width = pct + '%';
+        }, 700);
+
+        try {
+          const r = await api({ action: 'upgrade_online' });
+          clearInterval(timer);
+          upOBar.style.width = '100%';
+          upOLog.textContent = `升级完成：${r.from} → ${r.to}，覆盖 ${r.files} 个文件。正在刷新…`;
+          toast('升级完成');
+          setTimeout(() => { location.href = '?tab=upgrade'; }, 1400);
+        } catch (err) {
+          clearInterval(timer);
+          upOBox.hidden = true;
+          upRes.hidden = false;
+          upRes.classList.remove('is-new');
+          setDot('is-bad');
+          upRTitle.textContent = '在线升级失败';
+          upRVer.hidden = true;
+          upRMeta.hidden = false;
+          upRMeta.textContent = err.message;
+          upRNotes.hidden = true;
+          upRLink.hidden = true;
+          upRActs.hidden = false;
+          busy(upNow, false, '升级中…', '立即升级');
+          upCheck.disabled = false;
+          if (upAuto) upAuto.disabled = false;
+          toast(err.message, true);
+        }
+      });
+    }
+
     let picked = null;
     let xhr = null;
 

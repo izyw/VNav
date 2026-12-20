@@ -1132,7 +1132,10 @@ return [
     '条链接已重置为自动识别' => ' links reset to auto-detection',
     '只接受' => 'Only',
     '文件' => ' files are accepted',
-    '开始升级：' => "Start upgrade:\n\n",
+    /* 译文不能含真实换行：这些键会在 hp_i18n_js() 里被 strtr 进 JS 单引号字符串字面量，
+       真实换行会把字面量截断成 SyntaxError，整份 admin.js 在英文界面下直接失效。
+       源码里所需的 \n 由原字面量自己带着，译文只翻文字。 */
+    '开始升级：' => 'Start upgrade:',
     '会覆盖站点里的程序文件' => 'Overwrites the program files in the site',
     '不会动' => 'Never touches',
     '里的数据' => '',
@@ -1163,7 +1166,7 @@ return [
     '条在当前筛选外）' => ' outside the current filter)',
     '先勾选要处理的链接' => 'Tick the links you want to work on first',
     '先在上面选一个目标分组' => 'Choose a target group above first',
-    '注意：其中' => "\n\nNote: ",
+    '注意：其中' => 'Note: ',
     '条不在当前筛选结果里。' => ' of them are outside the current filter.',
     '确定删除选中的' => 'Delete the ',
     '条链接？删了无法恢复。' => ' selected links? This cannot be undone.',
@@ -1225,6 +1228,32 @@ return [
     '已公开分组' => 'Group is public now',
     '已隐藏分组，访客看不到这一组' => 'Group hidden — visitors can’t see it',
     '分组已公开' => 'Group is public now',
+
+    /* ===== 在线升级 + 后台侧栏顺序（2026-12-21） ===== */
+    '在线升级' => 'Online upgrade',
+    '检测新版本' => 'Check for updates',
+    '自动检测新版本' => 'Auto-check for updates',
+    '打开系统升级页时自动向 GitHub 查询一次最新版本号，只读不下载。关闭后只有点「检测新版本」才会联网。'
+        => 'When you open the System upgrade page, ask GitHub once for the latest version number — read-only, nothing is downloaded. When off, it only goes online after you click “Check for updates”.',
+    '立即升级' => 'Upgrade now',
+    '以后再说' => 'Later',
+    '查看发布页' => 'View release page',
+    '检测中…' => 'Checking…',
+    '发现新版本' => 'New version available',
+    '之前选了「以后再说」。点右上角「检测新版本」可查看升级选项'
+        => 'You chose “Later” earlier. Click “Check for updates” at the top right to see the upgrade options.',
+    '最新正式版' => 'latest official version',
+    '已是最新版本' => 'You are on the latest version',
+    '暂时无法检测新版本' => 'Could not check for updates',
+    '已开启自动检测新版本' => 'Auto-check for updates is on',
+    '已关闭自动检测新版本' => 'Auto-check for updates is off',
+    '已选以后再说' => 'Saved: later',
+    '在线升级失败' => 'Online upgrade failed',
+    '开始在线升级：' => 'Start online upgrade:',
+    '会从 GitHub 下载最新正式版，覆盖站点里的程序文件'
+        => 'Downloads the latest official release from GitHub and overwrites the program files in the site',
+    '正在从 GitHub 下载升级包…' => 'Downloading the release from GitHub…',
+    '升级中…' => 'Upgrading…',
 
     /* 句号：中文句末的「。」在英文里就是一个句点。 */
     '。' => '.',

@@ -34,7 +34,7 @@ if (isset($_GET['logout'])) {
 $__singleMode = hp_single_mode();
 
 $tab = $_GET['tab'] ?? 'links';
-$__tabsAllowed = ['links', 'groups', 'look', 'stats', 'users', 'security', 'upgrade', 'mode', 'changelog', 'help'];
+$__tabsAllowed = ['links', 'groups', 'look', 'stats', 'users', 'security', 'upgrade', 'changelog', 'help', 'mode'];
 // 单人模式没有账号体系可读：手敲 ?tab=users 也拦回链接页
 if ($__singleMode) {
     $__tabsAllowed = array_values(array_diff($__tabsAllowed, ['users']));
@@ -385,7 +385,7 @@ $favDefault = hp_logo_favicon();
 <link rel="stylesheet" href="assets/app.css?v=52">
 <link rel="stylesheet" href="assets/skin-atlas.css?v=57">
 <link rel="stylesheet" href="assets/skin-frame.css?v=54">
-<link rel="stylesheet" href="assets/admin.css?v=65">
+<link rel="stylesheet" href="assets/admin.css?v=66">
 </head>
 <body class="adm-body">
 
@@ -418,9 +418,11 @@ $favDefault = hp_logo_favicon();
           'users'     => ['用户管理', '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>'],
           'security'  => ['安全控制', '<rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>'],
           'upgrade'   => ['系统升级', '<path d="M12 20V8"/><path d="M7 13l5-5 5 5"/><path d="M4 20h16"/>'],
-          'mode'      => ['模式切换', '<path d="M8 3 4 7l4 4"/><path d="M4 7h10a6 6 0 0 1 6 6"/><path d="M16 21l4-4-4-4"/><path d="M20 17H10a6 6 0 0 1-6-6"/>'],
           'changelog' => ['更新日志', '<path d="M6 3h9l4 4v14H6z"/><path d="M9 9h6M9 13h6M9 17h4"/>'],
           'help'      => ['使用说明', '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 1 1 3.6 2.4c-.7.35-1.1.9-1.1 1.8"/><circle cx="12" cy="17" r=".9" fill="currentColor" stroke="none"/>'],
+          /* 模式切换放在最底：少改的设置项靠下，系统升级与更新日志相邻。
+             这是 2026-12-21 按用户要求调的顺序，别凭「逻辑分组」再挪回去。 */
+          'mode'      => ['模式切换', '<path d="M8 3 4 7l4 4"/><path d="M4 7h10a6 6 0 0 1 6 6"/><path d="M16 21l4-4-4-4"/><path d="M20 17H10a6 6 0 0 1-6-6"/>'],
       ];
       if ($__singleMode) unset($tabs['users']);
       foreach ($tabs as $k => [$label, $svg]): ?>
@@ -1956,6 +1958,58 @@ $favDefault = hp_logo_favicon();
         </div>
       </section>
 
+      <section class="adm-panel" id="upOnline">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">在线升级</h2>
+            <p class="panel-hint">
+              <?= hp_t('升级包放在 GitHub 的正式发布页（<code>izyw/VNav</code>）。这里可以直接检查并安装最新版——升级前照样自动做快照，同样不动 <code>inc/config.php</code> 和 <code>data/</code>。', 'Release packages live on GitHub (<code>izyw/VNav</code>). Check for and install the latest official release right here — a snapshot is taken first, and <code>inc/config.php</code> and <code>data/</code> are left untouched as always.') ?>
+            </p>
+          </div>
+          <div class="panel-head-act">
+            <button class="btn-primary btn-sm" type="button" id="upCheck">
+              <span class="btn-text">检测新版本</span>
+              <span class="spinner" hidden aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="switch-row">
+          <div>
+            <p class="sw-label">自动检测新版本</p>
+            <p class="sw-desc">打开系统升级页时自动向 GitHub 查询一次最新版本号，只读不下载。关闭后只有点「检测新版本」才会联网。</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="upAuto" <?= setting('auto_update_check', '1') === '1' ? 'checked' : '' ?>>
+            <span class="sw-track" aria-hidden="true"></span>
+            <span class="sr-only">自动检测新版本</span>
+          </label>
+        </div>
+
+        <div class="up-result" id="upResult" hidden aria-live="polite">
+          <div class="up-result-head">
+            <span class="up-result-dot" id="upResDot" aria-hidden="true"></span>
+            <p class="up-result-title" id="upResTitle"></p>
+            <span class="up-result-ver" id="upResVer" hidden></span>
+          </div>
+          <p class="up-result-meta" id="upResMeta" hidden></p>
+          <pre class="up-result-notes" id="upResNotes" hidden></pre>
+          <div class="up-result-acts" id="upResActs" hidden>
+            <button class="btn-primary" type="button" id="upNow">
+              <span class="btn-text">立即升级</span>
+              <span class="spinner" hidden aria-hidden="true"></span>
+            </button>
+            <button class="btn-ghost" type="button" id="upLater">以后再说</button>
+            <a class="btn-ghost" id="upResLink" href="#" target="_blank" rel="noopener noreferrer" hidden>查看发布页 ↗</a>
+          </div>
+        </div>
+
+        <div class="up-progress" id="upOnlineProgress" hidden>
+          <div class="up-bar"><span id="upOnlineBar"></span></div>
+          <p class="panel-hint" id="upOnlineLog">准备中…</p>
+        </div>
+      </section>
+
       <section class="adm-panel">
         <h2 class="panel-title">上传升级包</h2>
         <p class="panel-hint">
@@ -2515,6 +2569,6 @@ $favDefault = hp_logo_favicon();
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-<script src="<?= hp_js_src('admin', '38') ?>" defer></script>
+<script src="<?= hp_js_src('admin', '39') ?>" defer></script>
 </body>
 </html>

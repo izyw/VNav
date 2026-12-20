@@ -276,6 +276,8 @@ function hp_seed_settings(PDO $pdo): void
         'search_engine' => 'bing',
         // 搜索框下拉候选词：默认开（保持既有体验），介意那点请求开销可在后台关掉
         'suggest_on'    => '1',
+        // 系统升级页：进入时自动向 GitHub 查一次最新版本号（只读，不下载）。默认开。
+        'auto_update_check' => '1',
         'open_new_tab'  => '1',
         'show_desc'     => '1',
         'footer_note'   => '',

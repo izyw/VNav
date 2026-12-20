@@ -430,3 +430,240 @@ function hp_upgrade_drop_snapshot(string $snapDir): bool
     hp_rmdir($real);
     return true;
 }
+
+/* ================= 在线升级 =================
+ * 升级包放在 GitHub Release 上：后台点「检测新版本」时服务端访问 api.github.com
+ * 查最新正式版，点「立即升级」时服务端把 zip 下到临时目录，之后走的还是
+ * hp_upgrade_inspect() → hp_upgrade_apply() 那条老路（快照、保护 config 与 data、
+ * 数据库迁移一样不少）。
+ *
+ * 三条硬边界：
+ *   · 只查固定仓库 izyw/VNav 的 releases，不接受前端传 URL（否则等于任意 SSRF / 任意包）；
+ *   · 下载只允许 https://github.com/izyw/VNav/releases/download/ 开头的地址，
+ *     限制 https 重定向、限时、限 64 MB；
+ *   · 包本身还要再过 inspect 的 zip slip 检查才会被解压。
+ */
+
+/**
+ * 把 GitHub Release 的说明（Markdown 与内嵌 HTML 混写）转成适合纯文本展示的短文案。
+ * 前端用 textContent 渲染，不解析 HTML —— 远端内容是外部输入，绝不能 innerHTML。
+ */
+function hp_upgrade_notes_text(string $raw): string
+{
+    if ($raw === '') {
+        return '';
+    }
+    $s = preg_replace('~<br\s*/?>~i', "\n", $raw) ?? $raw;
+    $s = strip_tags($s);
+    $s = html_entity_decode($s, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $s = str_replace(["\r\n", "\r"], "\n", $s);
+    $lines = [];
+    foreach (explode("\n", $s) as $line) {
+        $t = trim($line);
+        if ($t === '') {
+            $lines[] = '';
+            continue;
+        }
+        if (preg_match('~^([-*_])\1{2,}$~', $t)) {
+            continue; // 分隔线
+        }
+        $t = preg_replace('~^#{1,6}\s*~', '', $t) ?? $t;
+        $t = preg_replace('~^[-*+]\s+~', '· ', $t) ?? $t;
+        $t = str_replace(['**', '__', '`'], '', $t);
+        $lines[] = $t;
+    }
+    $out = trim(preg_replace("~\n{3,}~", "\n\n", implode("\n", $lines)) ?? '');
+    return mb_substr($out, 0, 1500);
+}
+
+/** 查 GitHub 上最新正式版。失败不抛异常，返回 ok=false + 说明。 */
+function hp_upgrade_check_latest(): array
+{
+    $out = [
+        'ok' => false, 'error' => '',
+        'current' => hp_version(), 'latest' => '', 'tag' => '',
+        'has_update' => false, 'notes' => '', 'url' => '', 'zip_url' => '',
+        'published_at' => '',
+    ];
+    if (!function_exists('curl_init')) {
+        $out['error'] = hp_t('服务器缺少 cURL 扩展，无法联网检测新版本。', 'The server lacks the cURL extension, so it cannot check for updates online.');
+        return $out;
+    }
+
+    $ua = 'VNav/' . hp_version();
+    $tag = '';
+    $notes = '';
+    $url = '';
+    $zip = '';
+    $published = '';
+
+    /* 首选 API：能拿到发布说明与资产列表。未认证按 IP 限 60 次/时，够用。 */
+    $ch = curl_init('https://api.github.com/repos/izyw/VNav/releases/latest');
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_FOLLOWLOCATION => true,
+        CURLOPT_MAXREDIRS      => 3,
+        CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_TIMEOUT        => 12,
+        CURLOPT_USERAGENT      => $ua,
+        CURLOPT_HTTPHEADER     => ['Accept: application/vnd.github+json', 'X-GitHub-Api-Version: 2022-11-28'],
+        CURLOPT_SSL_VERIFYPEER => true,
+    ]);
+    if (defined('CURLOPT_PROTOCOLS_STR')) {
+        curl_setopt($ch, CURLOPT_PROTOCOLS_STR, 'https');
+        curl_setopt($ch, CURLOPT_REDIR_PROTOCOLS_STR, 'https');
+    }
+    $raw = curl_exec($ch);
+    $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    $err  = curl_error($ch);
+    curl_close($ch);
+
+    if (is_string($raw) && $code === 200) {
+        $data = json_decode($raw, true);
+        if (is_array($data) && !empty($data['tag_name'])) {
+            $tag = trim((string)$data['tag_name']);
+            $notes = trim((string)($data['body'] ?? ''));
+            $url = trim((string)($data['html_url'] ?? ''));
+            $published = trim((string)($data['published_at'] ?? ''));
+            foreach (($data['assets'] ?? []) as $a) {
+                if (!is_array($a)) {
+                    continue;
+                }
+                $n = strtolower((string)($a['name'] ?? ''));
+                $u = trim((string)($a['browser_download_url'] ?? ''));
+                if (str_ends_with($n, '.zip') && preg_match('~^https://github\.com/izyw/VNav/releases/download/~i', $u)) {
+                    $zip = $u;
+                    break;
+                }
+            }
+        }
+    }
+
+    /* API 被限流 / 出错时退化：直接看 releases/latest 跳到哪个 tag。
+       拿不到发布说明也不影响判断版本。 */
+    if ($tag === '') {
+        $ch = curl_init('https://github.com/izyw/VNav/releases/latest');
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_MAXREDIRS      => 5,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT        => 12,
+            CURLOPT_USERAGENT      => $ua,
+            CURLOPT_SSL_VERIFYPEER => true,
+        ]);
+        if (defined('CURLOPT_PROTOCOLS_STR')) {
+            curl_setopt($ch, CURLOPT_PROTOCOLS_STR, 'https');
+            curl_setopt($ch, CURLOPT_REDIR_PROTOCOLS_STR, 'https');
+        }
+        $raw2 = curl_exec($ch);
+        $code2 = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        $eff2  = (string)curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
+        $err2  = curl_error($ch);
+        curl_close($ch);
+        if (is_string($raw2) && $code2 === 200 && preg_match('~/releases/tag/([^/?#]+)~', $eff2, $m)) {
+            $tag = rawurldecode($m[1]);
+            $url = 'https://github.com/izyw/VNav/releases/tag/' . rawurlencode($tag);
+        }
+    }
+
+    if ($tag === '') {
+        $why = $err !== '' ? $err : ($code > 0 ? 'HTTP ' . $code : 'no response');
+        $out['error'] = hp_t('无法从 GitHub 获取最新版本：%s', 'Could not read the latest version from GitHub: %s', $why);
+        return $out;
+    }
+
+    $latest = 'V' . ltrim($tag, 'vV');
+    if (!hp_version_parts($latest)) {
+        $out['error'] = hp_t('最新发布标签「%s」不是正式版本号，暂不支持自动升级。', 'The latest release tag “%s” is not a plain version number, so automatic upgrade is skipped.', $tag);
+        return $out;
+    }
+    if ($zip === '') {
+        $zip = 'https://github.com/izyw/VNav/releases/download/' . rawurlencode($tag) . '/vnav-' . rawurlencode($latest) . '.zip';
+    }
+    if ($url === '') {
+        $url = 'https://github.com/izyw/VNav/releases/tag/' . rawurlencode($tag);
+    }
+
+    $out['ok'] = true;
+    $out['latest'] = $latest;
+    $out['tag'] = $tag;
+    $out['has_update'] = hp_version_cmp($latest, hp_version()) > 0;
+    $out['notes'] = hp_upgrade_notes_text($notes);
+    $out['url'] = $url;
+    $out['zip_url'] = $zip;
+    $out['published_at'] = $published;
+    return $out;
+}
+
+/**
+ * 把受信任的 Release 资产下载到本地临时文件。
+ * 只认 https://github.com/izyw/VNav/releases/download/ 开头的地址（GitHub 会 302
+ * 到自家的 release-assets 域名，所以重定向仍允许，但协议锁死 https）。
+ *
+ * @return array{ok:bool, error:string, bytes:int}
+ */
+function hp_upgrade_download(string $url, string $dest, int $maxBytes = 67108864): array
+{
+    $out = ['ok' => false, 'error' => '', 'bytes' => 0];
+    if (!function_exists('curl_init')) {
+        $out['error'] = hp_t('服务器缺少 cURL 扩展，无法在线下载升级包。', 'The server lacks the cURL extension, so the release cannot be downloaded.');
+        return $out;
+    }
+    if (!preg_match('~^https://github\.com/izyw/VNav/releases/download/~i', $url)) {
+        $out['error'] = hp_t('升级包地址不在受信任的发布源内，已拒绝下载。', 'The release URL is outside the trusted GitHub release source and was refused.');
+        return $out;
+    }
+    $fh = @fopen($dest, 'wb');
+    if (!$fh) {
+        $out['error'] = hp_t('无法写入系统临时目录，请检查权限。', 'Cannot write to the system temporary directory — check its permissions.');
+        return $out;
+    }
+
+    $bytes = 0;
+    $tooBig = false;
+    $ch = curl_init($url);
+    $opts = [
+        CURLOPT_FOLLOWLOCATION => true,
+        CURLOPT_MAXREDIRS      => 5,
+        CURLOPT_CONNECTTIMEOUT => 10,
+        CURLOPT_TIMEOUT        => 180,
+        CURLOPT_USERAGENT      => 'VNav/' . hp_version(),
+        CURLOPT_FAILONERROR    => true,
+        CURLOPT_SSL_VERIFYPEER => true,
+        /* 写回调自己计数：超限时返回 0，libcurl 当场中止传输，不会把超大文件落盘 */
+        CURLOPT_WRITEFUNCTION  => static function ($ch, string $chunk) use ($fh, &$bytes, &$tooBig, $maxBytes): int {
+            $len = strlen($chunk);
+            $bytes += $len;
+            if ($bytes > $maxBytes) {
+                $tooBig = true;
+                return 0;
+            }
+            return (int)fwrite($fh, $chunk);
+        },
+    ];
+    curl_setopt_array($ch, $opts);
+    if (defined('CURLOPT_PROTOCOLS_STR')) {
+        curl_setopt($ch, CURLOPT_PROTOCOLS_STR, 'https');
+        curl_setopt($ch, CURLOPT_REDIR_PROTOCOLS_STR, 'https');
+    }
+    $exec = curl_exec($ch);
+    $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    $err  = curl_error($ch);
+    curl_close($ch);
+    fclose($fh);
+
+    if ($tooBig) {
+        @unlink($dest);
+        $out['error'] = hp_t('升级包超过 64 MB 上限，已中止下载。', 'The release package exceeds the 64 MB limit; download aborted.');
+        return $out;
+    }
+    if ($exec === false || $code !== 200 || $bytes <= 2) {
+        @unlink($dest);
+        $out['error'] = hp_t('下载升级包失败：%s', 'Failed to download the release package: %s', $err !== '' ? $err : ('HTTP ' . $code));
+        return $out;
+    }
+    $out['ok'] = true;
+    $out['bytes'] = $bytes;
+    return $out;
+}
