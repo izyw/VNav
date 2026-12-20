@@ -368,6 +368,25 @@
       // 图标按钮必须在这里拦下。放在删除逻辑之后会被当成「删除」走掉
       // —— 那个分支下面就是 confirm + group_delete，误触即丢分组。
       if (btn.dataset.gact === 'icon') { openGroupIcon(row, btn); return; }
+      // 整组隐藏滑块：与隐藏链接同一套乐观更新 —— 先改视觉，失败再退回
+      if (btn.dataset.gact === 'hide') {
+        if (btn.dataset.running === '1') return;
+        const want = btn.checked;
+        btn.dataset.running = '1';
+        row.classList.toggle('is-priv', want);
+        row.dataset.hidden = want ? '1' : '0';
+        try {
+          await api({ action: 'group_hide', id, hidden: want ? 1 : 0 });
+          toast(want ? '已隐藏分组，访客看不到这一组' : '分组已公开');
+        } catch (err) {
+          btn.checked = !want;
+          row.classList.toggle('is-priv', !want);
+          row.dataset.hidden = want ? '0' : '1';
+          toast(err.message, true);
+        }
+        btn.dataset.running = '0';
+        return;
+      }
       if (btn.dataset.gact === 'up' || btn.dataset.gact === 'down') {
         moveGroupRow(row, btn.dataset.gact === 'up' ? -1 : 1);
         return;

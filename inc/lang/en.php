@@ -1214,6 +1214,18 @@ return [
     '下载 JSON 备份' => 'Download JSON backup',
     'IP 段' => 'IP ranges',
 
+    /* ===== 整分组隐藏（V1.2.9） ===== */
+    '隐藏分组，仅登录可见' => 'Hidden group — only you can see it',
+    '隐藏分组' => 'Hidden group',
+    '隐藏分组（仅登录后可见）' => 'Hidden group (visible only to you)',
+    '开启后访客看不到整组，仅登录后可见' => 'When on, visitors won’t see this group — only you can',
+    '隐藏分组：开启后访客看不到整组' => 'Hide group: visitors won’t see it when on',
+    '隐藏分组：' => 'Hide group: ',
+    '已隐藏分组，仅登录后可见' => 'Group hidden — only you can see it',
+    '已公开分组' => 'Group is public now',
+    '已隐藏分组，访客看不到这一组' => 'Group hidden — visitors can’t see it',
+    '分组已公开' => 'Group is public now',
+
     /* 句号：中文句末的「。」在英文里就是一个句点。 */
     '。' => '.',
 

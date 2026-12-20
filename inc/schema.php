@@ -13,12 +13,13 @@ declare(strict_types=1);
 if (!defined('HP_ROOT')) { http_response_code(404); exit; } // 入口守卫：与 .htaccess 的 404 保持一致，直接访问不暴露路径存在
 
 /** 结构版本。加字段/加表就 +1，并在 hp_migrate() 里补一段。 */
+/** v10：groups 增加 hidden —— 整分组隐藏（游客看不到该组及组内链接）。 */
 /** v9：品牌名 Vnav → VNav，迁移站点标题里那一个历史默认值。 */
 /** v8：users 增加 auth_epoch —— 会话吊销（改密 / 重置 / 切模式后旧会话失效）。 */
 /** v7：清掉历史的 UNIQUE(url) 单列索引，URL 唯一性只按 (user_id, url) 管。 */
 /** v6：多用户（users 表 + links/groups/settings 的 user_id 归属列）。 */
 /** v5：groups 增加 icon 列（分组图标可自定义）。 */
-const HP_SCHEMA_VERSION = 9;
+const HP_SCHEMA_VERSION = 10;
 
 /**
  * 建全部表与索引。纯 DDL，幂等。
@@ -32,6 +33,8 @@ CREATE TABLE IF NOT EXISTS groups (
     sort        INTEGER NOT NULL DEFAULT 0,
     -- 图标键。空 = 按组名自动匹配；非空 = 用户手动指定（见 inc/groupnav.php）
     icon        TEXT    NOT NULL DEFAULT '',
+    -- 整分组隐藏：1 = 游客的页面里不出现这一组（连同组内链接），仅登录后可见
+    hidden      INTEGER NOT NULL DEFAULT 0,
     created_at  TEXT    NOT NULL
 );
 SQL);
@@ -331,6 +334,15 @@ function hp_install_schema(PDO $pdo): void
     // 唯一索引同理：它是在 migrate 里建的，新库不补就少了这层约束
     $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS ux_links_owner_url ON links(user_id, url)');
 
+    // v10：分组的隐藏标记。新库由 CREATE TABLE 带上；老库/半升级库在这里补一次
+    $hasGHidden = false;
+    foreach ($pdo->query('PRAGMA table_info(groups)') as $c) {
+        if (($c['name'] ?? '') === 'hidden') { $hasGHidden = true; break; }
+    }
+    if (!$hasGHidden) {
+        $pdo->exec('ALTER TABLE groups ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0');
+    }
+
     /* 默认值要等迁移跑完再灌：settings 的写入语句用了 user_id 列，
        而那一列要等下面的「重建 settings 表」之后才存在。
        先灌就会撞上 table settings has no column named user_id。 */
@@ -405,6 +417,15 @@ function hp_migrate(PDO $pdo): void
     }
     if (!$hasGroupIcon) {
         $pdo->exec("ALTER TABLE groups ADD COLUMN icon TEXT NOT NULL DEFAULT ''");
+    }
+
+    // v10：整分组隐藏。同样按「列是否存在」判断，跨版本升级都补得上。
+    $hasGHidden = false;
+    foreach ($pdo->query('PRAGMA table_info(groups)') as $c) {
+        if (($c['name'] ?? '') === 'hidden') { $hasGHidden = true; break; }
+    }
+    if (!$hasGHidden) {
+        $pdo->exec('ALTER TABLE groups ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0');
     }
 
     // v2 → v3：隐藏链接标记。判断依据用「列是否存在」而不是版本号，

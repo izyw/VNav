@@ -109,9 +109,12 @@ function hp_engine_logo_html(string $key, int $size = 20): string
     if ($e === null) {
         return '';
     }
-    return '<img class="eng-img" src="' . h($e['logo']) . '" alt="' . h($e['short']) . '" '
-         . 'width="' . $size . '" height="' . $size . '" '
-         . 'decoding="async" draggable="false">';
+    /* 图标合并（2026-12-19，v2 雪碧图）：logo 改走 assets/icons-sprite.v2.webp 的格子。
+       显示哪一格由父级 .eng-logo 的 data-eng-logo="<key>" 决定 —— 切换引擎时
+       ui.js 本来就会更新这个属性，所以这里不需要按 key 输出不同 class。
+       原 assets/engines/* 文件保留在磁盘上作回退（发布包/老页面直接引用仍有效）。
+       父容器本来就有 aria-hidden="true"，原 img 的 alt 在可访问性上不生效。 */
+    return '<span class="eng-img" aria-hidden="true"></span>';
 }
 
 /* ==========================================================================

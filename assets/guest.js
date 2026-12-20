@@ -100,7 +100,7 @@
      --i 这类渲染细节会被 ui.js / 图片加载反复改，不能算编辑。 */
   function contentKey(d) {
     return JSON.stringify({
-      g: (d.groups || []).map(function (g) { return [g.id, g.name]; }),
+      g: (d.groups || []).map(function (g) { return [g.id, g.name, g.hidden ? 1 : 0]; }),
       l: (d.links || []).map(function (l) {
         return [l.id, l.group_id, l.title, l.url, l.descr, l.hidden];
       })
@@ -150,7 +150,8 @@
       groups.push({
         id: gid,
         name: (it.querySelector('.gnav-name') || {}).textContent || '',
-        icon: ''
+        icon: '',
+        hidden: it.dataset.hidden === '1' ? 1 : 0
       });
     });
     /* 侧栏还没输出（单分组页面不渲染 nav）时回退到主区，保证不丢数据 */
@@ -161,7 +162,8 @@
         groups.push({
           id: Number(ul.dataset.group || 0),
           name: ((sec.querySelector('.group-name') || {}).textContent || '').trim(),
-          icon: ''
+          icon: '',
+          hidden: sec.dataset.hidden === '1' ? 1 : 0
         });
       });
     }
@@ -237,6 +239,14 @@
       + '</span></a></li>';
   }
 
+  /* 隐藏分组角标（与服务端 index.php 的 .group-priv / .gnav-priv 同形；
+     只有 .is-hidden 时 CSS 才显示）。 */
+  var PRIV_SVG = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" '
+    + 'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    + '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7'
+    + 'a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7'
+    + 'a9.74 9.74 0 0 0 5.39-1.61"/><path d="M3 3l18 18"/></svg>';
+
   function render(d) {
     var wrap = document.querySelector('.groups');
     if (!wrap || !d) return;
@@ -249,12 +259,15 @@
        分组导航点了没反应 + 空组消失（实测 bug）。 */
     d.groups.forEach(function (g, idx) {
       var items = d.links.filter(function (l) { return Number(l.group_id) === Number(g.id); });
-      html += '<section class="group" id="g' + idx + '"'
+      var ghid = g.hidden ? 1 : 0;
+      html += '<section class="group' + (ghid ? ' is-hidden' : '') + '" id="g' + idx + '"'
+           + ' data-hidden="' + ghid + '"'
            + (g.name !== '' ? ' aria-labelledby="gh' + idx + '"' : '') + '>';
       if (g.name !== '') {
         html += '<div class="group-head" data-icon="' + esc(g.icon || '') + '">'
              + '<h2 class="group-name" id="gh' + idx + '">' + esc(g.name) + '</h2>'
              + '<span class="group-count">' + items.length + '</span>'
+             + '<span class="group-priv" title="隐藏分组，仅登录可见" aria-label="隐藏分组">' + PRIV_SVG + '</span>'
              + '<span class="group-rule" aria-hidden="true"></span></div>';
       }
       html += '<ul class="links" data-group="' + g.id + '">';
@@ -289,8 +302,14 @@
     var icons = collectNavIcons();
     var svg = icons[String(g.id)] || GENERIC_GROUP_ICON;
     var h = hue(nm);
+    var ghid = g.hidden ? 1 : 0;
     /* 游客新建组 id 是负数（本地临时 id），同样要给删除入口。
        只排除 id=0（未分组）—— 那不是真分组。 */
+    var sw = (window.__VNAV && window.__VNAV.singleMode && Number(g.id) !== 0)
+      ? '<span class="gnav-sw" role="switch" tabindex="0" aria-checked="' + (ghid ? 'true' : 'false') + '"'
+        + ' data-hide-group="' + Number(g.id) + '" title="隐藏分组：开启后访客看不到整组"'
+        + ' aria-label="隐藏分组：' + esc(nm) + '"><span class="sw-track" aria-hidden="true"></span></span>'
+      : '';
     var del = Number(g.id) !== 0
       ? '<span class="gnav-del" role="button" tabindex="0" data-del-group="' + Number(g.id) + '"'
         + ' title="删除分组「' + esc(nm) + '」" aria-label="删除分组：' + esc(nm) + '">'
@@ -299,12 +318,13 @@
         + '<path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>'
         + '<span class="gnav-del-text">删除</span></span>'
       : '';
-    return '<a class="gnav-item' + (idx === 0 ? ' is-active' : '') + '" href="#g' + idx + '"'
-      + ' data-gjump="' + idx + '" data-group="' + Number(g.id) + '" style="--gt-h:' + h + '"'
+    return '<a class="gnav-item' + (idx === 0 ? ' is-active' : '') + (ghid ? ' is-hidden' : '') + '" href="#g' + idx + '"'
+      + ' data-gjump="' + idx + '" data-group="' + Number(g.id) + '" data-hidden="' + ghid + '" style="--gt-h:' + h + '"'
       + ' aria-current="' + (idx === 0 ? 'true' : 'false') + '" title="' + esc(nm) + '">'
       + '<span class="gnav-ico" aria-hidden="true">' + svg + '</span>'
       + '<span class="gnav-name">' + esc(nm) + '</span>'
-      + '<span class="gnav-count">' + count + '</span>' + del + '</a>';
+      + '<span class="gnav-priv" title="隐藏分组，仅登录可见" aria-label="隐藏分组">' + PRIV_SVG + '</span>'
+      + '<span class="gnav-count">' + count + '</span>' + sw + del + '</a>';
   }
   function renderNav(d) {
     var track = document.getElementById('gnav-track');
@@ -371,21 +391,36 @@
     if (a === 'group_add') {
       var d = read() || { groups: [], links: [], seq: seq };
       var gid = --seq;
-      d.groups.push({ id: gid, name: String(body.name || ''), icon: '' });
+      d.groups.push({ id: gid, name: String(body.name || ''), icon: '', hidden: body.hidden ? 1 : 0 });
       d.seq = seq; d.baseline = false;
       write(d);
-      return Promise.resolve({ ok: true, id: gid });
+      return Promise.resolve({ ok: true, id: gid, hidden: body.hidden ? 1 : 0 });
     }
 
     if (a === 'group_rename') {
       var d2 = read();
       if (d2) {
         d2.groups.forEach(function (g) {
-          if (Number(g.id) === Number(body.id)) g.name = String(body.name || '');
+          if (Number(g.id) === Number(body.id)) {
+            g.name = String(body.name || '');
+            if (Object.prototype.hasOwnProperty.call(body, 'hidden')) g.hidden = body.hidden ? 1 : 0;
+          }
         });
         d2.baseline = false; write(d2);
       }
       return Promise.resolve({ ok: true });
+    }
+
+    if (a === 'group_hide') {
+      var d5 = read();
+      var hid = body.hidden ? 1 : 0;
+      if (d5) {
+        d5.groups.forEach(function (g) {
+          if (Number(g.id) === Number(body.id)) g.hidden = hid;
+        });
+        d5.baseline = false; write(d5);
+      }
+      return Promise.resolve({ ok: true, hidden: hid });
     }
 
     if (a === 'group_delete') {

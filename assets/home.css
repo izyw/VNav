@@ -1637,6 +1637,74 @@ body.hp:not(.is-editing) #grpAddM { display: none; }
 body.hp .gnav-del { display: none; }
 body.hp.is-editing .gnav-del { display: inline-flex; }
 
+/* ---------- 整分组隐藏（V1.2.9） ----------
+   侧栏编辑态滑块 + 隐藏角标 + 主区分组的虚线组签，和隐藏链接用同一套语言：
+   划线眼睛角标表示「游客看不见」，虚线框表示隐藏态（编辑态换强调色虚线）。 */
+body.hp .gnav-priv {
+  display: none;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  color: var(--acc);
+  background: rgb(var(--acc-glow) / .12);
+  border: 1px solid rgb(var(--acc-glow) / .26);
+}
+body.hp .gnav-item.is-hidden .gnav-priv { display: grid; }
+
+/* 侧栏滑块：span[role=switch] 长在 <a> 里（a 不允许嵌 input），
+   轨道复用全局 .sw-track 的圆点/过渡，只缩到 30×17。 */
+body.hp .gnav-sw {
+  display: none;
+  flex: 0 0 auto;
+  width: 34px;
+  place-items: center;
+  cursor: pointer;
+}
+body.hp.is-editing .gnav-sw { display: inline-grid; }
+body.hp .gnav-sw .sw-track {
+  width: 30px;
+  height: 17px;
+  pointer-events: none;
+}
+body.hp .gnav-sw .sw-track::after {
+  top: 2px;
+  left: 2px;
+  width: 11px;
+  height: 11px;
+}
+body.hp .gnav-sw[aria-checked='true'] .sw-track {
+  background: var(--acc);
+  border-color: var(--acc);
+}
+body.hp .gnav-sw[aria-checked='true'] .sw-track::after {
+  transform: translateX(13px);
+  background: var(--acc-ink);
+}
+body.hp .gnav-sw:focus-visible .sw-track { outline: 2px solid var(--acc); outline-offset: 2px; }
+body.hp .gnav-sw.is-busy { opacity: .55; pointer-events: none; }
+
+body.hp .group-priv {
+  display: none;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  color: var(--acc);
+  background: rgb(var(--acc-glow) / .12);
+  border: 1px solid rgb(var(--acc-glow) / .26);
+}
+body.hp .group.is-hidden .group-priv { display: grid; }
+html body.hp .group.is-hidden > .group-head {
+  border: 1px dashed color-mix(in srgb, var(--line-hi) 70%, transparent);
+  border-radius: 12px;
+}
+html body.hp.is-editing .group.is-hidden > .group-head {
+  border-color: rgb(var(--acc-glow) / .62);
+}
+
 /* ==========================================================================
    编辑浮层：描述字段 + 抓取按钮
    ========================================================================== */

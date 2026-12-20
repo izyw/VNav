@@ -45,8 +45,10 @@ function hp_clone_default_data(PDO $pdo, int $uid): array
     $lCount = 0;
 
     // 组：旧 id → 新 id，链接要靠它重新挂靠
+    /* 隐藏分组（groups.hidden=1）不复制给新账号：整组是站长给游客藏起来的，
+       复制进新账号的库里等于把它亮给新用户看。组内链接随组一起跳过。 */
     $map = [];
-    $gs = $pdo->query('SELECT id, name, sort, icon FROM groups WHERE user_id = 0 ORDER BY sort ASC, id ASC')->fetchAll();
+    $gs = $pdo->query('SELECT id, name, sort, icon FROM groups WHERE user_id = 0 AND hidden = 0 ORDER BY sort ASC, id ASC')->fetchAll();
     $insG = $pdo->prepare('INSERT INTO groups(name, sort, icon, user_id, created_at) VALUES(?, ?, ?, ?, ?)');
     foreach ($gs as $g) {
         $insG->execute([$g['name'], (int)$g['sort'], (string)($g['icon'] ?? ''), $uid, now()]);
@@ -65,6 +67,10 @@ function hp_clone_default_data(PDO $pdo, int $uid): array
     );
     foreach ($ls as $l) {
         $oldG = (int)($l['group_id'] ?? 0);
+        // 挂在隐藏分组下的链接不复制（$map 只收录可见分组）
+        if ($oldG > 0 && !isset($map[$oldG])) {
+            continue;
+        }
         $newG = $map[$oldG] ?? 0;
         try {
             $insL->execute([
@@ -116,7 +122,7 @@ function hp_merge_guest_data(PDO $pdo, int $uid, array $payload): array
     }
 
     $sortBase = (int)$pdo->query('SELECT COALESCE(MAX(sort), 0) FROM groups WHERE user_id = ' . $uid)->fetchColumn();
-    $insG = $pdo->prepare('INSERT INTO groups(name, sort, icon, user_id, created_at) VALUES(?, ?, ?, ?, ?)');
+    $insG = $pdo->prepare('INSERT INTO groups(name, sort, icon, hidden, user_id, created_at) VALUES(?, ?, ?, ?, ?, ?)');
 
     $groups = $payload['groups'] ?? [];
     foreach ($groups as $g) {
@@ -125,7 +131,8 @@ function hp_merge_guest_data(PDO $pdo, int $uid, array $payload): array
             continue;
         }
         $sortBase += 10;
-        $insG->execute([$name, $sortBase, (string)($g['icon'] ?? ''), $uid, now()]);
+        $gHidden = !empty($g['hidden']) && $g['hidden'] !== '0' ? 1 : 0;
+        $insG->execute([$name, $sortBase, (string)($g['icon'] ?? ''), $gHidden, $uid, now()]);
         $byName[$name] = (int)$pdo->lastInsertId();
         $out['groups']++;
     }

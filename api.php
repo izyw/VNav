@@ -720,21 +720,52 @@ try {
         case 'group_add': {
             $name = trim((string)($body['name'] ?? ''));
             if ($name === '') json_err('分组名不能为空');
+            $hidden = !empty($body['hidden']) && $body['hidden'] !== '0' ? 1 : 0;
             $stMax = db()->prepare('SELECT COALESCE(MAX(sort), 0) FROM groups WHERE user_id = ?');
             $stMax->execute([$U]);
             $max = (int)$stMax->fetchColumn();
-            db()->prepare('INSERT INTO groups(name, sort, user_id, created_at) VALUES(?, ?, ?, ?)')
-                ->execute([mb_substr($name, 0, 24), $max + 10, $U, now()]);
-            json_ok(['id' => (int)db()->lastInsertId()]);
+            db()->prepare('INSERT INTO groups(name, sort, hidden, user_id, created_at) VALUES(?, ?, ?, ?, ?)')
+                ->execute([mb_substr($name, 0, 24), $max + 10, $hidden, $U, now()]);
+            json_ok(['id' => (int)db()->lastInsertId(), 'hidden' => $hidden]);
         }
         case 'group_rename': {
-            $id = (int)($body['id'] ?? 0);
+            $id   = (int)($body['id'] ?? 0);
             $name = trim((string)($body['name'] ?? ''));
             if ($id <= 0 || $name === '') json_err('参数不完整');
-            $stG = db()->prepare('UPDATE groups SET name = ? WHERE id = ? AND user_id = ?');
-            $stG->execute([mb_substr($name, 0, 24), $id, $U]);
-            if ($stG->rowCount() === 0) json_err('没有这个分组');
+            /* hidden 可选：分组弹层里改名 + 切隐藏一次提交；只传 name 时保持原值 */
+            if (array_key_exists('hidden', $body)) {
+                $hidden = !empty($body['hidden']) && $body['hidden'] !== '0' ? 1 : 0;
+                $stG = db()->prepare('UPDATE groups SET name = ?, hidden = ? WHERE id = ? AND user_id = ?');
+                $stG->execute([mb_substr($name, 0, 24), $hidden, $id, $U]);
+            } else {
+                $stG = db()->prepare('UPDATE groups SET name = ? WHERE id = ? AND user_id = ?');
+                $stG->execute([mb_substr($name, 0, 24), $id, $U]);
+            }
+            if ($stG->rowCount() === 0) {
+                /* 值没变时 SQLite 也报 0 行（不算错），回查确认分组是否真的不存在 */
+                $chk = db()->prepare('SELECT 1 FROM groups WHERE id = ? AND user_id = ?');
+                $chk->execute([$id, $U]);
+                if (!$chk->fetchColumn()) json_err('没有这个分组', 404);
+            }
             json_ok();
+        }
+        /* 整分组隐藏开关（前台编辑态侧栏开关 / 后台分组行开关共用）。
+           语义与隐藏链接一致：guest 的页面里不出现该组，登录后照常可见。 */
+        case 'group_hide': {
+            $id = (int)($body['id'] ?? 0);
+            if ($id <= 0) json_err('缺少分组 ID');
+            $hidden = !empty($body['hidden']) && $body['hidden'] !== '0' ? 1 : 0;
+            $stH = db()->prepare('UPDATE groups SET hidden = ? WHERE id = ? AND user_id = ?');
+            $stH->execute([$hidden, $id, $U]);
+            if ($stH->rowCount() === 0) {
+                // 值没变（重复点）时 rowCount 也是 0，回查区分「没这个组」与「本来就是这个值」
+                $chk = db()->prepare('SELECT hidden FROM groups WHERE id = ? AND user_id = ?');
+                $chk->execute([$id, $U]);
+                $cur = $chk->fetchColumn();
+                if ($cur === false) json_err('没有这个分组', 404);
+                $hidden = (int)$cur;
+            }
+            json_ok(['hidden' => $hidden]);
         }
         case 'group_delete': {
             $id = (int)($body['id'] ?? 0);
@@ -969,10 +1000,10 @@ try {
                    复制出来的新分组，直接照抄旧 id 会把链接挂到默认库的分组上
                    （外键不跨 user 校验，但读的时候按 user_id 过滤就全丢了）。 */
                 $map = [];
-                $gs = $pdo->query('SELECT id, name, icon, sort FROM groups WHERE user_id = 0 ORDER BY sort ASC, id ASC');
-                $insG = $pdo->prepare('INSERT INTO groups(name, icon, sort, user_id, created_at) VALUES(?, ?, ?, ?, ?)');
+                $gs = $pdo->query('SELECT id, name, icon, sort, hidden FROM groups WHERE user_id = 0 ORDER BY sort ASC, id ASC');
+                $insG = $pdo->prepare('INSERT INTO groups(name, icon, sort, hidden, user_id, created_at) VALUES(?, ?, ?, ?, ?, ?)');
                 foreach ($gs as $g) {
-                    $insG->execute([$g['name'], (string)$g['icon'], (int)$g['sort'], $me, now()]);
+                    $insG->execute([$g['name'], (string)$g['icon'], (int)$g['sort'], (int)($g['hidden'] ?? 0), $me, now()]);
                     $map[(int)$g['id']] = (int)$pdo->lastInsertId();
                 }
 

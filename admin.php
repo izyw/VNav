@@ -65,7 +65,7 @@ $libLabel = $seqLib === 'mine' ? hp_t('我的链接库', 'My library') : hp_t('�
 /* link_count 一并查出来：分组页要显示「删掉这个组会影响多少条链接」，
    链接页的「选中本组」也用得到。子查询比逐组再查一遍省事。 */
 $stG = db()->prepare(
-    'SELECT g.id, g.name, g.icon,
+    'SELECT g.id, g.name, g.icon, g.hidden,
             (SELECT COUNT(*) FROM links l WHERE l.group_id = g.id AND l.user_id = g.user_id) AS link_count
        FROM groups g WHERE g.user_id = ? ORDER BY g.sort ASC, g.id ASC'
 );
@@ -385,7 +385,7 @@ $favDefault = hp_logo_favicon();
 <link rel="stylesheet" href="assets/app.css?v=52">
 <link rel="stylesheet" href="assets/skin-atlas.css?v=57">
 <link rel="stylesheet" href="assets/skin-frame.css?v=54">
-<link rel="stylesheet" href="assets/admin.css?v=64">
+<link rel="stylesheet" href="assets/admin.css?v=65">
 </head>
 <body class="adm-body">
 
@@ -836,8 +836,9 @@ $favDefault = hp_logo_favicon();
             // 没手动选过时，按钮显示「按名称自动匹配」的结果，并用虚线框表示"自动"
             $gMarkup = hp_group_icon_markup($g['name'], $gIcon, 18);
             $gN    = (int)($g['link_count'] ?? 0);
+            $gHid  = (int)($g['hidden'] ?? 0) === 1;
             ?>
-            <div class="adm-group-row" data-id="<?= (int)$g['id'] ?>" data-name="<?= h($g['name']) ?>" data-count="<?= $gN ?>">
+            <div class="adm-group-row<?= $gHid ? ' is-priv' : '' ?>" data-id="<?= (int)$g['id'] ?>" data-name="<?= h($g['name']) ?>" data-count="<?= $gN ?>" data-hidden="<?= $gHid ? '1' : '0' ?>">
               <label class="adm-cb" title="选中「<?= h($g['name']) ?>」">
                 <input type="checkbox" data-gbulk-id="<?= (int)$g['id'] ?>">
                 <span class="sr-only">选中分组「<?= h($g['name']) ?>」</span>
@@ -851,6 +852,15 @@ $favDefault = hp_logo_favicon();
               <?php /* 链接数常驻可见：删除/合并前得知道这一组里到底有多少东西，
                        否则「删掉」这个动作完全没有分量感。 */ ?>
               <span class="adm-group-n" title="<?= $gN ?> 条链接"><?= $gN ?></span>
+              <?php /* 整组隐藏滑块（仅单人模式，与隐藏链接同一语义）：
+                       开启后访客的主页里整组不出现（连同组内链接），登录后照常可见。 */ ?>
+              <?php if ($__singleMode): ?>
+              <label class="switch adm-g-sw" title="隐藏分组：开启后访客看不到整组">
+                <input type="checkbox" data-gact="hide" <?= $gHid ? 'checked' : '' ?>>
+                <span class="sw-track" aria-hidden="true"></span>
+                <span class="sr-only"><?= hp_t('隐藏分组「%s」（开启后访客看不到整组）', 'Hide group “%s” (visitors won’t see it)', h($g['name'])) ?></span>
+              </label>
+              <?php endif; ?>
               <?php /* 排序：上下两个小箭头。没有做拖拽 —— 这一行里有个文本输入框，
                        拖拽的按下动作会和「选词 / 放光标」抢指针，手感很糟；
                        箭头则是点一下动一格，十来个分组也够用。 */ ?>
@@ -2505,6 +2515,6 @@ $favDefault = hp_logo_favicon();
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-<script src="<?= hp_js_src('admin', '37') ?>" defer></script>
+<script src="<?= hp_js_src('admin', '38') ?>" defer></script>
 </body>
 </html>

@@ -31,6 +31,36 @@ function hp_changelog(): array
        自己没参与过的修订历史。以后每发一版，在最前面加一条即可。 */
     return [
         [
+            'ver'  => 'V1.2.9',
+            'date' => '2026-12-20',
+            'lead' => '这一版新增「整分组隐藏」：一整组不想让访客看到，拨一下滑块就够，组内链接跟着一起藏。同时把首页图标首次加载慢的问题从根上修了——雪碧图瘦身六成并提前预加载，首页 HTML 也真正走上了 Brotli。',
+            'sections' => [
+                [
+                    'title' => '整分组隐藏',
+                    'items' => [
+                        '<strong>主页侧栏</strong>：进入编辑模式后，每个分组旁多出一个<strong>滑块开关</strong>。打开后整组连同组内全部链接对未登录访客不可见；登录后它照常显示，但带划线眼睛角标和虚线框，一眼看出哪组是藏着的。',
+                        '新建分组或双击分组名改名的浮层里也能直接设隐藏 —— 新建时就能藏，改名时顺手切换，一次保存生效。',
+                        '<strong>后台「链接」管理页</strong>的分组行同样加了滑块，一键隐藏或公开；处于隐藏状态的分组用虚线框标出。',
+                        '隐藏分组开关与隐藏链接一样只在单人模式下出现；多人模式各人的数据本来就相互隔离。数据库升级时自动补上新字段，不用手动操作。',
+                    ],
+                ],
+                [
+                    'title' => '图标加载提速',
+                    'items' => [
+                        '图标合并图（雪碧图）重做为 v2：单格从 96px 缩到 48px、WebP 质量按显示尺寸重定，文件体积 <strong>175 KB → 67 KB</strong>，比原先 74 个图标文件加起来还小；同时用 <code>&lt;link rel="preload"&gt;</code> 提前与样式并行拉取，不再等样式表解析完才发现它。',
+                        '首页 HTML 在支持 Brotli 的服务器上<strong>改由服务器压缩</strong>：此前 PHP 见到 gzip 就自己先压成 gzip，服务器的 Brotli 只能跳过；现在只做 HTML 压缩空白，把压缩交给服务器，老环境行为不变。',
+                    ],
+                ],
+                [
+                    'title' => '怎么升级',
+                    'items' => [
+                        '下载本版，覆盖同名文件。不要覆盖 <code>inc/config.php</code> 与 <code>data/</code>。',
+                        '升级后按一次 <kbd>Ctrl</kbd> + <kbd>F5</kbd>，让浏览器丢掉旧的 JS/CSS 缓存。',
+                    ],
+                ],
+            ],
+        ],
+        [
             'ver'  => 'V1.2.8',
             'date' => '2026-12-06',
             'lead' => '这一版专治「看着别扭」：访问明细的筛选重排成先挑异常、再按维度缩小；后台挤在一起的面板拉开了间距；卡片的悬停效果换成极简描边加同源组色微光，干净不脏。',
@@ -646,6 +676,36 @@ function hp_changelog(): array
 function hp_changelog_en(): array
 {
     return [
+        [
+            'ver'  => 'V1.2.9',
+            'date' => '2026-12-20',
+            'lead' => 'This release adds whole-group hiding: one switch hides an entire group — and every link inside it — from visitors. It also fixes slow first-load icons at the root: the icon sprite is about 60% smaller and preloaded, and the home page HTML now actually gets Brotli-compressed.',
+            'sections' => [
+                [
+                    'title' => 'Hide a whole group',
+                    'items' => [
+                        '<strong>Home page sidebar</strong>: in edit mode every group gets a <strong>toggle switch</strong>. Turn it on and the whole group, including all its links, disappears for visitors who are not signed in. Once you are signed in it still shows, marked with a crossed-out eye badge and a dashed outline so you can tell at a glance which group is hidden.',
+                        'The new-group / rename-group dialog has the same switch — set it hidden while creating, or flip it while renaming, and save once.',
+                        '<strong>Admin → Links</strong> group rows get the same switch for one-click hiding or publishing; hidden groups are outlined with dashes.',
+                        'Like hidden links, the switch appears in single-user mode only; in multi-user mode every account’s data is already private. The new database column is added automatically on upgrade.',
+                    ],
+                ],
+                [
+                    'title' => 'Faster icon loading',
+                    'items' => [
+                        'The icon sprite is rebuilt as v2: each cell drops from 96px to 48px and WebP quality is tuned for the display size, shrinking the file from <strong>175 KB to 67 KB</strong> — smaller than the original 74 icon files combined. It is now fetched early via <code>&lt;link rel="preload"&gt;</code> in parallel with stylesheets instead of being discovered only after the CSS is parsed.',
+                        'On servers with Brotli enabled the home page HTML is now <strong>compressed by the server</strong>: previously PHP saw gzip in the request and gzipped the page itself, so the server’s Brotli filter had to skip it. PHP now only minifies whitespace and leaves compression to the server; older setups behave exactly as before.',
+                    ],
+                ],
+                [
+                    'title' => 'Upgrading',
+                    'items' => [
+                        'Download this release and overwrite the matching files. Do not overwrite <code>inc/config.php</code> or <code>data/</code>.',
+                        'After upgrading, press <kbd>Ctrl</kbd> + <kbd>F5</kbd> once so the browser drops its old JS/CSS cache.',
+                    ],
+                ],
+            ],
+        ],
         [
             'ver'  => 'V1.2.8',
             'date' => '2026-12-06',

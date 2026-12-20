@@ -114,6 +114,22 @@ function hp_compress_start(int $level = 6, bool $minify = false): void
         return;
     }
 
+    /* 交给服务器 Brotli（2026-12-20）：
+       浏览器实际发的 Accept-Encoding 是 "gzip, deflate, br, zstd"。
+       以前这里见到 gzip 就自己 gzencode 并设 Content-Encoding: gzip，
+       nginx 的 brotli 过滤器见到已有编码就跳过 —— 于是首页 HTML 永远
+       只能拿到 gzip。现在：客户端接受 br、且服务器在站点 conf 里用
+       fastcgi_param HP_SERVER_BROTLI 1 声明「会代压」时，PHP 只做
+       minify，不设 Content-Encoding，留给 nginx 动态 brotli。
+       没声明（Apache/共享主机/旧 conf）照旧走下面的 gzip 分支，行为不变。 */
+    if (str_contains($accept, 'br') && (string)($_SERVER['HP_SERVER_BROTLI'] ?? '') === '1') {
+        header('Vary: Accept-Encoding', false);
+        ob_start(static function (string $buf) use ($minify): string {
+            return $minify ? hp_html_minify($buf) : $buf;
+        });
+        return;
+    }
+
     if (str_contains($accept, 'gzip') && function_exists('gzencode')) {
         ob_start(static function (string $buf) use ($level, $minify): string {
             if ($minify) {

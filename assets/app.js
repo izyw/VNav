@@ -2570,6 +2570,7 @@
     const gErr   = document.getElementById('grpErr');
     const gHint  = document.getElementById('grpHint');
     const gDel   = document.getElementById('grpDelete');
+    const gHidden = document.getElementById('grpHidden');
     const gSave  = document.getElementById('grpSave');
     const gText  = gSave?.querySelector('.btn-text');
     const gSpin  = gSave?.querySelector('.spinner');
@@ -2591,7 +2592,7 @@
     };
     const disarmDel = () => { gDelArmed = false; if (gDel) gDel.textContent = '删除分组'; };
 
-    function openGrp(mode, id, name) {
+    function openGrp(mode, id, name, hidden) {
       gMode = mode; gId = id || 0;
       gLast = document.activeElement;
       gForm.reset(); clearErr(); disarmDel();
@@ -2599,9 +2600,60 @@
       if (gHint) gHint.hidden = mode !== 'edit';
       if (gDel) gDel.hidden = mode !== 'edit';
       if (gName) gName.value = name || '';
+      if (gHidden) gHidden.checked = mode === 'edit' && hidden === true;
       gScrim.hidden = false; gBox.hidden = false;
       gName?.focus(); gName?.select?.();
     }
+
+    /* 整组隐藏状态即时落到界面：侧栏项 + 主区分区一起变（虚线框 + 划线眼睛）。
+       后端存的是 groups.hidden；游客态由 guest.js 的 group_hide 分支写 localStorage。 */
+    function applyGroupHidden(id, hidden) {
+      const item = document.querySelector('#gnav-track .gnav-item[data-group="' + id + '"]');
+      if (item) {
+        item.classList.toggle('is-hidden', hidden);
+        item.dataset.hidden = hidden ? '1' : '0';
+        const sw = item.querySelector('.gnav-sw');
+        if (sw) sw.setAttribute('aria-checked', hidden ? 'true' : 'false');
+      }
+      const ul = document.querySelector('.groups .links[data-group="' + id + '"]');
+      const sec = ul && ul.closest('.group');
+      if (sec) {
+        sec.classList.toggle('is-hidden', hidden);
+        sec.dataset.hidden = hidden ? '1' : '0';
+      }
+    }
+
+    /* 侧栏每组的隐藏滑块（role=switch 的 span，长在 <a class="gnav-item"> 里）。
+       必须在捕获阶段处理：ui.js 在每一个 .gnav-item 上直接挂了 click 做跳转 + 高亮，
+       冒泡到这里再 preventDefault 已经晚了。 */
+    document.addEventListener('click', e => {
+      const sw = e.target.closest && e.target.closest('.gnav-sw');
+      if (!sw) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const id = Number(sw.dataset.hideGroup || 0);
+      if (!validGid(id) || gBusy) return;
+      const want = sw.getAttribute('aria-checked') !== 'true';
+      gBusy = true;
+      sw.classList.add('is-busy');
+      api({ action: 'group_hide', id, hidden: want ? 1 : 0 }).then(() => {
+        applyGroupHidden(id, want);
+        toast(want ? '已隐藏分组，仅登录后可见' : '已公开分组', 'ok');
+      }).catch(err => {
+        toast(err.message || '操作失败', 'bad');
+      }).finally(() => {
+        gBusy = false;
+        sw.classList.remove('is-busy');
+      });
+    }, true);
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const sw = e.target.closest && e.target.closest('.gnav-sw');
+      if (!sw) return;
+      e.preventDefault();
+      e.stopPropagation();
+      sw.click();
+    }, true);
     function closeGrp() {
       gScrim.hidden = true; gBox.hidden = true;
       gLast?.focus?.();
@@ -2680,7 +2732,7 @@
         e.preventDefault();
         const id = Number(item.dataset.group || 0);
         const name = item.querySelector('.gnav-name')?.textContent?.trim() || '';
-        if (validGid(id)) openGrp('edit', id, name);
+        if (validGid(id)) openGrp('edit', id, name, item.dataset.hidden === '1');
       });
     });
     document.getElementById('grpClose')?.addEventListener('click', closeGrp);
@@ -2722,8 +2774,16 @@
       if (gText) gText.textContent = '保存中';
       if (gSpin) gSpin.hidden = false;
       try {
-        if (gMode === 'add') await api({ action: 'group_add', name });
-        else await api({ action: 'group_rename', id: gId, name });
+        const hid = gHidden ? (gHidden.checked ? 1 : 0) : 0;
+        if (gMode === 'add') {
+          const payload = { action: 'group_add', name };
+          if (gHidden) payload.hidden = hid;
+          await api(payload);
+        } else {
+          const payload = { action: 'group_rename', id: gId, name };
+          if (gHidden) payload.hidden = hid;
+          await api(payload);
+        }
         toast(gMode === 'add' ? '分组已创建' : '分组已改名', 'ok');
         location.reload();
       } catch (err) {
@@ -2830,7 +2890,7 @@
     track.addEventListener('click', e => {
       if (Date.now() >= suppressUntil) return;
       const onItem = e.target.closest('.gnav-item');
-      if (!onItem || e.target.closest('button, .gnav-del, input, a.gnav-add')) return;
+      if (!onItem || e.target.closest('button, .gnav-del, .gnav-sw, input, a.gnav-add')) return;
       suppressUntil = 0;   // 消费即清零，不吞后续点击
       e.preventDefault(); e.stopPropagation();
     }, true);
@@ -2951,6 +3011,7 @@
     track.addEventListener('pointerdown', e => {
       if (!document.body.classList.contains('is-editing')) return;
       if (e.button !== 0 && e.pointerType === 'mouse') return;
+      if (e.target.closest('.gnav-sw')) return;   // 隐藏滑块不参与拖动
       const item = e.target.closest('.gnav-item');
       if (!item || !track.contains(item)) return;
 

@@ -410,6 +410,23 @@
 .g-sort:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
 
 /* 移动之后的落点提示：新位置闪一下，不然点完看不出变化发生在哪一行 */
+/* 分组行里的整组隐藏滑块：复用 app.css 的 .switch/.sw-track，只缩成行内尺寸
+   （40×22 轨道 + 最小 0 的点击区，不把这一行撑高）。开启后行边框改虚线，
+   与隐藏链接行 .adm-row.is-priv 同一套「隐藏态」语言。 */
+.switch.adm-g-sw {
+  min-width: 0;
+  min-height: 0;
+  width: 40px;
+  height: 24px;
+}
+.switch.adm-g-sw .sw-track { width: 40px; height: 22px; }
+.switch.adm-g-sw .sw-track::after { top: 2px; left: 2px; width: 16px; height: 16px; }
+.switch.adm-g-sw input:checked + .sw-track::after { transform: translateX(18px); }
+.adm-group-row.is-priv {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--acc) 34%, var(--line));
+}
+
 .adm-group-row.is-flash { animation: gRowFlash .62s ease-out; }
 @keyframes gRowFlash {
   from { background: color-mix(in srgb, var(--acc) 16%, transparent); }

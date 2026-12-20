@@ -31,6 +31,28 @@ require __DIR__ . '/inc/boot.php';
 require __DIR__ . '/inc/analytics.php';
 require __DIR__ . '/inc/acl.php';
 
+/* 图标雪碧图映射（assets/icons-sprite.v2.json）：原图标路径 → CSS 类名（si-ic-xxx）。
+   命中的链接图标在模板里输出 <span class="si si-ic-xxx"></span> 走一张雪碧图，
+   首屏 68 个图标请求合并成 1 个；未命中的（新抓的图标、远程外链）照旧 <img>，
+   原图标文件都还在磁盘上，不影响功能。读一次 JSON 常驻 static，约 5KB。
+   v2（2026-12-20）：每格 96→48px、WebP q85，整张 175KB→67KB；同时首页 head
+   预加载这张 webp，不再等 CSS 解析完才发现它。 */
+function hp_sprite_class(string $icon): string
+{
+    static $map = null;
+    if ($map === null) {
+        $map = array();
+        $f = HP_ROOT . '/assets/icons-sprite.v2.json';
+        if (is_file($f)) {
+            $j = json_decode((string)@file_get_contents($f), true);
+            if (is_array($j)) {
+                $map = $j;
+            }
+        }
+    }
+    return isset($map[$icon]) ? (string)$map[$icon] : '';
+}
+
 /* 退出登录：/?logout=<csrf>。
    没做成单独的 logout.php，因为升级包只能覆盖服务器上已有的文件 ——
    多一个文件就多一处「包里改了、线上还是老的」的裂缝。
@@ -166,7 +188,14 @@ $st = db()->prepare($sql);
 $st->execute([$dataUid]);
 $rows = $st->fetchAll();
 
-$st = db()->prepare('SELECT id, name, icon FROM groups WHERE user_id = ? ORDER BY sort ASC, id ASC');
+/* 分组隐藏：隐藏的整组对游客完全不输出（连组带组内链接都进不了 HTML）；
+   登录用户照常看到，带虚线框与划线眼睛角标。 */
+$__gSql = 'SELECT id, name, icon, hidden FROM groups WHERE user_id = ?';
+if (!is_logged_in()) {
+    $__gSql .= ' AND hidden = 0';
+}
+$__gSql .= ' ORDER BY sort ASC, id ASC';
+$st = db()->prepare($__gSql);
 $st->execute([$dataUid]);
 $groups = $st->fetchAll();
 
@@ -184,19 +213,30 @@ foreach ($groups as $g) {
        用户会以为没建成。侧栏和主区都得看得见这个空组，
        才能把它当成「往里放链接的地方」。 */
     $ordered[] = [
-        'id'    => $gid,
-        'name'  => $g['name'],
+        'id'     => $gid,
+        'name'   => $g['name'],
         // 后台选过的图标优先，空则前台按组名自动匹配（见 hp_group_icon）
-        'icon'  => (string)($g['icon'] ?? ''),
-        'items' => $byGroup[$gid] ?? [],
+        'icon'   => (string)($g['icon'] ?? ''),
+        'hidden' => (int)($g['hidden'] ?? 0),
+        'items'  => $byGroup[$gid] ?? [],
     ];
 }
 if (!empty($byGroup[0])) {
-    $ordered[] = ['id' => 0, 'name' => count($ordered) ? '未分组' : '', 'icon' => '', 'items' => $byGroup[0]];
+    $ordered[] = ['id' => 0, 'name' => count($ordered) ? '未分组' : '', 'icon' => '', 'hidden' => 0, 'items' => $byGroup[0]];
 }
 
 // 只有一个分组时，组内导航没有意义，直接不渲染（少一层视觉噪音）
 $useNav = $groupnav !== '' && count($ordered) > 1;
+
+/* 首页是否真的会用到图标雪碧图：只有用到才 preload，空页不白下 67KB。 */
+$__spriteUse = false;
+foreach ($rows as $__r) {
+    if ((string)$__r['icon_kind'] === 'file' && hp_sprite_class((string)$__r['icon']) !== '') {
+        $__spriteUse = true;
+        break;
+    }
+}
+unset($__r);
 
 $action  = $engines[$engine]['url'];
 $layouts = hp_layouts();
@@ -220,6 +260,12 @@ hp_log_visit(false, '/');
   $__fav = hp_site_logo();
   echo $__fav !== '' ? h($__fav) : hp_logo_favicon();
 ?>">
+<?php if ($__spriteUse): ?>
+<?php /* 图标雪碧图提前预加载：以前浏览器要等 CSS 解析 + 首张卡片渲染时才发现
+         这张 webp，跨境链路上「CSS 到了 → 才开始下图」凭空多一个来回。
+         放在所有样式表之前，让它在 HTML 解析到 head 时就开下载。 */ ?>
+<link rel="preload" as="image" href="assets/icons-sprite.v2.webp" type="image/webp">
+<?php endif; ?>
 <?php /* 不预载 bricolage/instrument 两个 woff2（省 71KB）：
          五套皮肤全部把 --font-display/--font-body 覆盖成系统字体栈
          （atlas 系 -apple-system、frame 系 Geist），实测 document.fonts.check
@@ -231,7 +277,7 @@ hp_log_visit(false, '/');
           （设计令牌 + 按钮 + 表单），不能在上面重写主页样式，否则会连带
           改坏后台。所以主页的推倒重来单独落在 home.css，全部规则挂在
           body.hp 之下 —— 作用域只在主页，后台零影响。 */ ?>
-<link rel="stylesheet" href="assets/home.css?v=64">
+<link rel="stylesheet" href="assets/home.css?v=65">
 <?php /* 皮肤 CSS 必须排在 home.css 之后：靠「特异性 +1 属性选择器」与
          「后加载」双重压过 home.css 的结构规则，顺序反了只能改色改不动结构。
 
@@ -241,6 +287,9 @@ hp_log_visit(false, '/');
          切到另一系时，ui.js 会动态补载对应 CSS（见下方 data-skin-css）。 */ ?>
 <?php $__skinCss = str_starts_with($theme, 'frame') ? 'frame' : 'atlas'; ?>
 <link rel="stylesheet" href="assets/skin-<?= $__skinCss ?>.css?v=<?= $__skinCss === 'frame' ? '74' : '72' ?>" data-skin-css="<?= $__skinCss ?>">
+<?php /* 图标雪碧图规则：只新增请求这一个文件（~1.5KB gzip），换掉首屏 68 个图标请求。
+         放在皮肤 CSS 之后，才能用 html[data-theme^='frame'] 覆盖内缩距离。 */ ?>
+<link rel="stylesheet" href="assets/icons-sprite.v2.css">
 <script>
 /* 记录当前已加载的皮肤系，供切换时判断是否要补载另一套。
    放在 body 之前，ui.js 执行时已可用。 */
@@ -675,18 +724,26 @@ if ($__isAdmin) {
       <div class="gnav-track" id="gnav-track">
         <?php foreach ($ordered as $gi => $g):
           $nm = $g['name'] !== '' ? $g['name'] : '全部';
+          $gHid = (int)($g['hidden'] ?? 0) === 1;
           /* 分组色相：图标块、选中的底色、计数徽章、组标题、卡片悬停
              全用这一个数。写在 <a> 上而不是图标块上，是因为选中态的
              底色属于 <a> 自己 —— CSS 变量只往下继承，写在子元素上
              父级就取不到。 */
           $ghue = hp_group_hue($nm, (string)($g['icon'] ?? '')); ?>
-          <a class="gnav-item<?= $gi === 0 ? ' is-active' : '' ?>" href="#g<?= $gi ?>"
-             data-gjump="<?= $gi ?>" data-group="<?= (int)$g['id'] ?>"
+          <a class="gnav-item<?= $gi === 0 ? ' is-active' : '' ?><?= $gHid ? ' is-hidden' : '' ?>" href="#g<?= $gi ?>"
+             data-gjump="<?= $gi ?>" data-group="<?= (int)$g['id'] ?>" data-hidden="<?= $gHid ? '1' : '0' ?>"
              style="--gt-h:<?= $ghue ?>"
              aria-current="<?= $gi === 0 ? 'true' : 'false' ?>"
              title="<?= h($nm) ?>">
             <span class="gnav-ico" aria-hidden="true"><?= hp_group_icon_markup($nm, (string)($g['icon'] ?? ''), 15) ?></span>
             <span class="gnav-name"><?= h($nm) ?></span>
+            <?php /* 隐藏分组角标：与卡片上的 .link-priv 同一枚划线眼睛。
+                     只有 .is-hidden 时 CSS 才显示；隐藏组只可能出现在登录态页面
+                     （游客的 HTML 里根本不含这一项），所以直接输出、CSS 控显隐，
+                     前端切换隐藏时无需再拼 SVG。 */ ?>
+            <span class="gnav-priv" title="隐藏分组，仅登录可见" aria-label="隐藏分组">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M3 3l18 18"/></svg>
+            </span>
             <span class="gnav-count"><?= count($g['items']) ?></span>
             <?php /* 编辑态下的删除入口。放在 <a> 里用 <span role=button> 而不是
                      <button>：a 里嵌 button 是非法 HTML，且会破坏这一行的
@@ -694,6 +751,17 @@ if ($__isAdmin) {
                      id=0 是「未分组/全部」，不是真分组，不给删。
                      游客也输出：删除走本地沙盒，见 guest.js。 */ ?>
             <?php if ((int)$g['id'] > 0): ?>
+            <?php /* 编辑态专属的整组隐藏滑块：样式与后台/浮层里的 .switch 同源
+                     （同一颗 .sw-track，缩成侧栏尺寸）。用 role=switch 的 span
+                     而不是嵌 input：<a> 里不许放可交互表单控件，点击由 app.js
+                     捕获阶段拦下并翻转 aria-checked。 */ ?>
+            <?php if (hp_single_mode()): ?>
+            <span class="gnav-sw" role="switch" tabindex="0"
+                  aria-checked="<?= $gHid ? 'true' : 'false' ?>"
+                  data-hide-group="<?= (int)$g['id'] ?>"
+                  title="隐藏分组：开启后访客看不到整组"
+                  aria-label="<?= h(hp_t('隐藏分组：%s', 'Hide group: %s', $nm)) ?>"><span class="sw-track" aria-hidden="true"></span></span>
+            <?php endif; ?>
             <span class="gnav-del" role="button" tabindex="0"
                   data-del-group="<?= (int)$g['id'] ?>"
                   title="删除分组「<?= h($nm) ?>」" aria-label="删除分组：<?= h($nm) ?>">
@@ -789,13 +857,14 @@ if ($__isAdmin) {
         /* 侧栏那个循环里的 $ghue 循环结束就停在最后一组上了，
            这里必须按当前组重算 —— 复用会得到「所有分组同一个颜色」。 */
         $ghue = hp_group_hue($g['name'], (string)($g['icon'] ?? ''));
+        $gHid = (int)($g['hidden'] ?? 0) === 1;
         if ($g['name'] !== '') {
           $a11y = 'aria-labelledby="gh' . $gi . '"';
         } else {
           $a11y = 'aria-label="未分组链接"';
         }
       ?>
-        <section class="group" id="g<?= $gi ?>" style="--gt-h:<?= $ghue ?>" <?= $a11y ?>>
+        <section class="group<?= $gHid ? ' is-hidden' : '' ?>" id="g<?= $gi ?>" data-hidden="<?= $gHid ? '1' : '0' ?>" style="--gt-h:<?= $ghue ?>" <?= $a11y ?>>
           <?php if ($g['name'] !== ''): ?>
             <?php /* 组标题前的彩色图标块：和侧栏是同一枚图标、同一个色相。
                      两边重复不是偷懒 —— 侧栏与正文的颜色对上之后，
@@ -805,6 +874,10 @@ if ($__isAdmin) {
               <span class="gh-ico" aria-hidden="true"><?= hp_group_icon_markup($g['name'], (string)($g['icon'] ?? ''), 13) ?></span>
               <h2 id="gh<?= $gi ?>" class="group-name"><?= h($g['name']) ?></h2>
               <span class="group-count"><?= count($g['items']) ?></span>
+              <?php /* 隐藏分组角标：只在 section.is-hidden 时显示（CSS 控） */ ?>
+              <span class="group-priv" title="隐藏分组，仅登录可见" aria-label="隐藏分组">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M3 3l18 18"/></svg>
+              </span>
               <span class="group-rule" aria-hidden="true"></span>
             </div>
           <?php endif; ?>
@@ -863,10 +936,18 @@ if ($__isAdmin) {
                            referrerpolicy="no-referrer"
                            onerror="this.parentNode.classList.remove('has-img');this.remove();">
                     <?php elseif ($hasIcon): ?>
-                      <?php /* 图标是首屏视觉的一部分，且只有几 KB：一律 eager。
-                               用 lazy 会让首屏出现一片空白方块（无头截图与
-                               部分浏览器下尤其明显），得不偿失。 */ ?>
-                      <img src="<?= h($l['icon']) ?>" alt="" width="24" height="24" decoding="async">
+                      <?php $__spClass = hp_sprite_class((string)$l['icon']); ?>
+                      <?php if ($__spClass !== ''): ?>
+                        <?php /* 图标雪碧图：span.si 靠 background-position 取格子，视觉与原 <img> 一致
+                                 （同样 contain、同样内缩）；首屏 68 个图标请求并成 1 个。
+                                 没命中映射的新图标照旧走下面的 <img>，原文件都还在。 */ ?>
+                        <span class="si <?= h($__spClass) ?>"></span>
+                      <?php else: ?>
+                        <?php /* 图标是首屏视觉的一部分，且只有几 KB：一律 eager。
+                                 用 lazy 会让首屏出现一片空白方块（无头截图与
+                                 部分浏览器下尤其明显），得不偿失。 */ ?>
+                        <img src="<?= h($l['icon']) ?>" alt="" width="24" height="24" decoding="async">
+                      <?php endif; ?>
                     <?php else: ?>
                       <span class="initials"><?= h($init) ?></span>
                     <?php endif; ?>
@@ -1280,6 +1361,21 @@ if ($__isAdmin) {
   <form class="paste-form" id="grpForm" novalidate>
     <label class="f-label" for="grpName">分组名称</label>
     <input class="f-input" id="grpName" type="text" maxlength="24" autocomplete="off" required>
+    <?php /* 隐藏分组开关：与链接编辑浮层的「隐藏链接」同一套滑块控件（.switch / .sw-track）。
+             新建时也能直接设为隐藏；编辑时回显当前状态（app.js 的 openGrp）。 */ ?>
+    <?php if (hp_single_mode()): ?>
+    <div class="switch-row switch-row--tight" id="grpHideRow">
+      <div>
+        <p class="sw-label">隐藏分组</p>
+        <p class="sw-desc">开启后访客看不到整组，仅登录后可见</p>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="grpHidden" name="hidden">
+        <span class="sw-track" aria-hidden="true"></span>
+        <span class="sr-only">隐藏分组（仅登录后可见）</span>
+      </label>
+    </div>
+    <?php endif; ?>
     <p class="paste-status" id="grpHint" hidden>删除后，这个分组里的链接会回到「未分组」，不会被删掉。</p>
     <p class="f-error" id="grpErr" role="alert" hidden></p>
     <div class="paste-actions paste-actions--split">
@@ -1324,9 +1420,9 @@ if ($__isAdmin) {
 <!-- 顺序：guest.js 先按本地数据重建侧栏/主区，ui.js 和 app.js 再绑事件。
      反过来的话 ui.js 缓存的 .gnav-item 引用会在重建后失效，
      分组高亮和点击滚动全部失灵（实测坑）。三个都 defer，按文档顺序执行。 -->
-<script src="<?= hp_js_src('guest', '58') ?>" defer></script>
+<script src="<?= hp_js_src('guest', '59') ?>" defer></script>
 <script src="<?= hp_js_src('ui', '56') ?>" defer></script>
-<script src="<?= hp_js_src('app', '62') ?>" defer></script>
+<script src="<?= hp_js_src('app', '63') ?>" defer></script>
 
 </body>
 </html>

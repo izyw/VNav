@@ -52,6 +52,7 @@ For a site you host yourself and want to open from any machine.
 - **Everything is visible without signing in**: links, groups and layout are public; the page is complete on open.
 - **Only you can sign in and change things**: sign-up is closed, and any other account already in the database is refused at login (the data stays; switch back to multi-user and it returns). Visitors can only read.
 - **Hidden links**: a few links you would rather not show can be marked hidden while editing or pasting; only you see them once signed in.
+- **Hidden groups**: hide a whole group from visitors with one switch — in the home page sidebar while editing, or on the group row in the admin. Every link inside goes with it; once signed in, hidden groups carry a crossed-out eye badge and a dashed outline.
 - **One library only**: the sidebar no longer offers “site library / my library” — with one person there is only one library. Data lives in your account, and if that is still empty the site default is used, so an upgrade or a mode switch never leaves you staring at a blank page.
 - The admin also hides Users and the library switcher — one person does not need them.
 
