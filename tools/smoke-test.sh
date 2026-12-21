@@ -4,6 +4,7 @@
 # 覆盖：add_many 正常/去重/非法协议/隐藏与分组/跳过行号/空数组/超限/
 #       无 CSRF/游客/会话过期，bulk hide+show 落库，以及批量粘贴的
 #       逐行覆盖 UI 用例（有 Playwright 时自动跑）。
+#       性能预算护栏（设 BUDGET_URL 时顺带跑 tools/perf-budget.php）。
 #
 # 用法：bash tools/smoke-test.sh
 # 可选：PHP_BIN=... PORT=... NO_UI=1 bash tools/smoke-test.sh
@@ -131,6 +132,18 @@ else
     sed 's/^/  /' "${TMP}/ui.log"
     fail '逐行覆盖 UI 用例'
   fi
+fi
+
+say "-- 性能预算护栏 --"
+if [ -n "${BUDGET_URL:-}" ]; then
+  if "${PHP_BIN}" "${ROOT}/tools/perf-budget.php" --url="${BUDGET_URL}" > "${TMP}/budget.log" 2>&1; then
+    pass '性能预算护栏'
+  else
+    sed 's/^/  /' "${TMP}/budget.log"
+    fail '性能预算护栏'
+  fi
+else
+  say '  SKIP  未设 BUDGET_URL（示例：BUDGET_URL=https://home.000018.xyz/ bash tools/smoke-test.sh）'
 fi
 
 say "-- 汇总 --"
