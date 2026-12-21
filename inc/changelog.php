@@ -31,6 +31,34 @@ function hp_changelog(): array
        自己没参与过的修订历史。以后每发一版，在最前面加一条即可。 */
     return [
         [
+            'ver'  => 'V1.2.11',
+            'date' => '2026-12-21',
+            'lead' => '这一版修掉了后台抓取 ICO 图标时两处解码缺陷 —— 多帧 ICO 会错选小帧、24bpp 帧解不出来 —— 让「一键补抓」重新覆盖贴吧、松松网这类站点；同时把首页最后 6 个指向第三方域名的 favicon 收进本地，页面打开时不再跨域请求它们。',
+            'sections' => [
+                [
+                    'title' => '修复 ICO 图标抓取',
+                    'items' => [
+                        '<strong>多帧 ICO 选错帧</strong>：目录项里的宽高原先读错了偏移，几帧的尺寸都被算成一样大，结果挑中第一帧（常常是 16×16、8bpp 调色板的小图）解码失败。现在按目录项真实宽高取面积最大的一帧，不支持的位深就自动换下一帧重试。贴吧的 favicon 就是这种情况。',
+                        '<strong>24bpp 帧解不出来</strong>：以前只认 32bpp 位图帧与 PNG 压缩帧，松松网这类只有 24bpp 帧的 ICO 会直接失败。现在补上 24bpp（BGR、行尾 4 字节对齐）的解码，并按不透明处理。',
+                        '抓帧时顺带加了截断校验，头损坏或数据不全的 ICO 不会再逐像素越界。',
+                    ],
+                ],
+                [
+                    'title' => '外链图标本地化',
+                    'items' => [
+                        '抖音、百度贴吧、酷安、小红书、itdog、松松网的 favicon 原先直接引用对方站点，现在统一抓取并转成 96×96 WebP 存在本地 <code>data/icons/</code>，首页 <code>&lt;img&gt;</code> 不再出现跨域请求，也不再受对方 302 跳转拖慢。',
+                    ],
+                ],
+                [
+                    'title' => '怎么升级',
+                    'items' => [
+                        '下载本版，覆盖同名文件。不要覆盖 <code>inc/config.php</code> 与 <code>data/</code>。',
+                        '升级后按一次 <kbd>Ctrl</kbd> + <kbd>F5</kbd>，让浏览器丢掉旧的 JS/CSS 缓存。',
+                    ],
+                ],
+            ],
+        ],
+        [
             'ver'  => 'V1.2.10',
             'date' => '2026-12-21',
             'lead' => '这一版给后台的「系统升级」页补上了真正的在线升级：直接检查 GitHub 上的最新正式版、一键升级、可关的自动检测开关，以及「以后再说」。顺手把整组隐藏的滑块按钮换成了和链接管理同款的睁眼/划线眼，还修了英文界面后台脚本报错的老毛病。',
@@ -717,6 +745,34 @@ function hp_changelog(): array
 function hp_changelog_en(): array
 {
     return [
+        [
+            'ver'  => 'V1.2.11',
+            'date' => '2026-12-21',
+            'lead' => 'This release fixes two ICO decoding bugs in icon fetching — multi-frame ICOs picked the wrong frame, and 24bpp frames were unsupported — so the refetch action works again for sites like Baidu Tieba and lusongsong.com. It also brings the last 6 third-party favicons on the home page into local storage so the page no longer makes cross-origin requests for them.',
+            'sections' => [
+                [
+                    'title' => 'ICO icon fetching fixed',
+                    'items' => [
+                        '<strong>Wrong frame in multi-frame ICOs</strong>: the width and height in each directory entry were read from the wrong offset, so every frame looked the same size and the first one (often a 16×16, 8bpp palette image) was picked and failed to decode. The largest frame by real directory dimensions is chosen now, and an unsupported bit depth falls through to the next frame. This was the case for Baidu Tieba.',
+                        '<strong>24bpp frames unsupported</strong>: previously only 32bpp bitmap frames and PNG-compressed frames were read, so an ICO that only carries 24bpp frames (lusongsong.com) failed outright. 24bpp decoding (BGR, rows padded to 4 bytes, treated as opaque) has been added.',
+                        'Frame extraction also checks for truncation, so a corrupt or incomplete ICO no longer reads out of bounds.',
+                    ],
+                ],
+                [
+                    'title' => 'Local favicons',
+                    'items' => [
+                        'The favicons of Douyin, Baidu Tieba, Coolapk, Xiaohongshu, itdog and lusongsong.com used to be linked straight from their own sites. They are now fetched, converted to 96×96 WebP and stored in local <code>data/icons/</code>, so the home page has no cross-origin <code>&lt;img&gt;</code> requests and is no longer slowed down by their redirects.',
+                    ],
+                ],
+                [
+                    'title' => 'Upgrading',
+                    'items' => [
+                        'Download this release and overwrite the matching files. Do not overwrite <code>inc/config.php</code> or <code>data/</code>.',
+                        'After upgrading, press <kbd>Ctrl</kbd> + <kbd>F5</kbd> once so the browser drops its old JS/CSS cache.',
+                    ],
+                ],
+            ],
+        ],
         [
             'ver'  => 'V1.2.10',
             'date' => '2026-12-21',

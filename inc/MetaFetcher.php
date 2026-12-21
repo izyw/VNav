@@ -535,8 +535,10 @@ final class MetaFetcher
     /**
      * 从 ICO 容器解出最大的一帧为 GD 图像（GD 自身读不了 ICO 的 DIB 帧）。
      * ICO 结构：6 字节头 + N×16 字节目录项，每项给出尺寸/偏移/字节数；
-     * 帧数据若是 BMP（前 4 字节 0x28=BITMAPINFOHEADER）则按 32bpp BGRA 解码。
+     * 帧数据若是 BMP（前 4 字节 0x28=BITMAPINFOHEADER）则按 32bpp BGRA 或
+     * 24bpp BGR 解码（24bpp 见 2026-12-21：松松网等站点的 favicon 只有 24bpp 帧）。
      * PNG 帧（sig 89PNG）则直接交给 imagecreatefromstring。
+     * 多帧按面积从大到小试：不支持的位深（如 8bpp 调色板帧）跳过换下一帧。
      */
     public static function icoToImage(string $bin): ?\GdImage
     {
@@ -545,62 +547,80 @@ final class MetaFetcher
             return null;
         }
         $count = unpack('v', substr($bin, 4, 2))[1];
-        $best = null;
+        $frames = [];
         for ($i = 0; $i < $count; $i++) {
             $o = 6 + $i * 16;
             if ($o + 16 > $len) {
                 break;
             }
-            $w = unpack('C', substr($bin, $o + 4, 1))[1] ?: 256;
-            $h = unpack('C', substr($bin, $o + 5, 1))[1] ?: 256;
+            /* 目录项：0=宽、1=高（0 表示 256）、4-5=planes、6-7=位深。
+               宽高以前误读成 +4/+5（那是 planes 字段）—— 多帧 ICO 全部算成
+               同面积、错选小帧（如贴吧的 8bpp 16px 帧），解码直接失败。
+               2026-12-21 修正。 */
+            $w = unpack('C', substr($bin, $o, 1))[1] ?: 256;
+            $h = unpack('C', substr($bin, $o + 1, 1))[1] ?: 256;
             $size = unpack('V', substr($bin, $o + 8, 4))[1];
             $off = unpack('V', substr($bin, $o + 12, 4))[1];
             if ($off <= 0 || $off + $size > $len || $size < 40) {
                 continue;
             }
-            // 取面积最大的一帧
-            if ($best === null || $w * $h > $best['area']) {
-                $best = ['w' => $w, 'h' => $h, 'area' => $w * $h, 'off' => $off, 'size' => $size];
-            }
+            $frames[] = ['area' => $w * $h, 'off' => $off, 'size' => $size];
         }
-        if ($best === null) {
+        if (!$frames) {
             return null;
         }
-        $frame = substr($bin, $best['off'], $best['size']);
+        // 面积大的先试
+        usort($frames, static fn(array $a, array $b): int => $b['area'] <=> $a['area']);
+        foreach ($frames as $fr) {
+            $im = self::decodeIcoFrame(substr($bin, $fr['off'], $fr['size']));
+            if ($im instanceof \GdImage) {
+                return $im;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 解一帧 ICO 像素数据为 GD 图像：PNG 压缩帧交给 GD；BMP/DIB 帧支持
+     * 32bpp（BGRA，带 alpha）与 24bpp（BGR，行尾 4 字节对齐，按不透明处理）。
+     * 其它位深（8bpp 调色板等）返回 null，由 icoToImage() 换下一帧。
+     */
+    private static function decodeIcoFrame(string $frame): ?\GdImage
+    {
         // PNG 压缩的 ICO 帧
         if (str_starts_with($frame, "\x89PNG")) {
             $im = @imagecreatefromstring($frame);
             return $im instanceof \GdImage ? $im : null;
         }
         // BMP/DIB 帧
-        if (ord(substr($frame, 0, 1)) !== 0x28) {
+        if (strlen($frame) < 40 || ord($frame[0]) !== 0x28) {
             return null;
         }
         $w = unpack('V', substr($frame, 4, 4))[1];
         $hHalf = unpack('V', substr($frame, 8, 4))[1];   // ICO 里高度是 2×实际
         $h = (int)($hHalf / 2);
         $bpp = unpack('v', substr($frame, 14, 2))[1];
-        if ($bpp !== 32 || $w < 1 || $w > 512 || $h < 1 || $h > 512) {
+        if (!in_array($bpp, [32, 24], true) || $w < 1 || $w > 512 || $h < 1 || $h > 512) {
+            return null;
+        }
+        $bytes = $bpp === 32 ? 4 : 3;
+        $rowBytes = $w * $bytes;
+        $stride = (int)(ceil($rowBytes / 4) * 4);
+        if (40 + $stride * $h > strlen($frame)) {   // 帧被截断，别逐像素越界
             return null;
         }
         $img = imagecreatetruecolor($w, $h);
         imagealphablending($img, false);
         imagesavealpha($img, true);
-        // 位图行倒序存储；每行 4 字节对齐。32bpp = BGRA。
-        $rowBytes = $w * 4;
-        $stride = (int)(ceil($rowBytes / 4) * 4);
+        // 位图行倒序存储；每行 4 字节对齐。32bpp = BGRA，24bpp = BGR。
         for ($y = 0; $y < $h; $y++) {
             $src = 40 + ($h - 1 - $y) * $stride;   // DIB 头 40 字节 + 倒序行
-            if ($src + $rowBytes > strlen($frame)) {
-                imagedestroy($img);
-                return null;
-            }
             for ($x = 0; $x < $w; $x++) {
-                $p = $src + $x * 4;
+                $p = $src + $x * $bytes;
                 $b = ord($frame[$p]);
                 $g = ord($frame[$p + 1]);
                 $r = ord($frame[$p + 2]);
-                $a = ord($frame[$p + 3]);
+                $a = $bytes === 4 ? ord($frame[$p + 3]) : 255;
                 imagesetpixel($img, $x, $y, imagecolorallocatealpha($img, $r, $g, $b, 127 - (int)($a / 2)));
             }
         }
