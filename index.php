@@ -775,10 +775,12 @@ if ($__isAdmin) {
       </div>
 
       <?php /* 侧栏最下方：版权与许可声明（用户要求只留侧栏）。
-               本项目以 MIT 协议开源，所以这里**不能写「保留所有权利」** ——
-               那句话与 MIT 直接冲突（MIT 恰恰是授权他人使用、修改、
-               再分发）。开源项目的通行写法是：年份 + 作者 + 协议名，
-               协议名链到根目录的 LICENSE 全文（rel="license" 是标准标注）。
+               本项目以 MITNC-1.0（MIT + NO CLAUDE）协议授权：对 Anthropic, PBC
+               及其关联方以外的所有主体仍按 MIT 风格授权使用、修改、再分发，
+               所以这里**不能写「保留所有权利」** —— 那句话与对外授权直接
+               冲突（对 Anthropic 的权利保留已写在协议第 2 条，页脚不必重复）。
+               通行写法是：年份 + 作者 + 协议名，协议名链到根目录的 LICENSE
+               全文（rel="license" 是标准标注）。
 
                换协议时改两处：这里的名字，以及根目录 LICENSE 的正文。 */ ?>
       <?php /* 库切换：站点默认（公共）/ 我的（私人）。
@@ -801,7 +803,7 @@ if ($__isAdmin) {
       <div class="gnav-foot">
         <p class="gnav-copy">&copy; <?= h($copyYear) ?> <a class="gnav-owner" href="<?= h($authorUrl) ?>" target="_blank" rel="noopener noreferrer"><?= h($copyAuthor) ?></a><span class="gnav-dot" aria-hidden="true">·</span><span class="gnav-ver">VNav <?= h(hp_version()) ?></span></p>
         <p class="gnav-rights">
-          <a class="gnav-license" href="LICENSE" rel="license">MIT License</a><span class="gnav-dot" aria-hidden="true">·</span><a class="gnav-link" href="<?= h($authorGh) ?>" target="_blank" rel="noopener noreferrer">项目主页</a>
+          <a class="gnav-license" href="LICENSE" rel="license">MITNC-1.0</a><span class="gnav-dot" aria-hidden="true">·</span><a class="gnav-link" href="<?= h($authorGh) ?>" target="_blank" rel="noopener noreferrer">项目主页</a>
         </p>
         <?php if ($icpBeian !== ''): ?>
           <?php /* 备案号与开源协议是两回事：前者是国内主机的合规要求，

@@ -8,7 +8,7 @@
     <img alt="PHP" src="https://img.shields.io/badge/PHP-8.1%2B-777bb4">
     <img alt="SQLite" src="https://img.shields.io/badge/SQLite-单文件-003b57">
     <img alt="构建步骤" src="https://img.shields.io/badge/构建步骤-无-brightgreen">
-    <img alt="许可" src="https://img.shields.io/badge/License-MIT-blue">
+    <img alt="许可" src="https://img.shields.io/badge/License-MITNC--1.0-red">
   </p>
   <p><a href="https://home.000018.xyz/"><strong>在线演示 →</strong></a></p>
   <p><sub><strong>简体中文</strong> · <a href="README.en.md">English</a></sub></p>
@@ -144,7 +144,7 @@ Nginx / Apache 完整配置、目录权限与安全检查见 **[部署说明.md]
 
 ### 装完很多卡片只是字母块
 
-预置数据只存分组、标题、网址与描述，不含图标——那些图标是各站点的 favicon，商标归各站所有，不适合同 MIT 一起分发，抓一次即可生成。后台点一次「一键刷新」就补齐了。
+预置数据只存分组、标题、网址与描述，不含图标——那些图标是各站点的 favicon，商标归各站所有，不适合随包一起分发，抓一次即可生成。后台点一次「一键刷新」就补齐了。
 
 ## 备份与迁移
 
@@ -171,4 +171,4 @@ VNav/
 
 ## 许可
 
-代码以 [MIT](LICENSE) 授权。文档中出现的站点名称与图标归各自所有者，仅作示例。
+代码以 [MITNC-1.0](LICENSE)（MIT + NO CLAUDE）授权：对 Anthropic, PBC 及其关联方以外的所有主体按 MIT 风格授权使用、修改与再分发；Anthropic 及其关联方不在授权范围内。文档中出现的站点名称与图标归各自所有者，仅作示例。

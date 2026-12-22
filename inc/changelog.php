@@ -31,6 +31,28 @@ function hp_changelog(): array
        自己没参与过的修订历史。以后每发一版，在最前面加一条即可。 */
     return [
         [
+            'ver'  => 'V1.2.12',
+            'date' => '2026-12-23',
+            'lead' => '这一版把项目协议从 MIT 换成 MITNC-1.0（MIT + NO CLAUDE）：对 Anthropic, PBC 及其关联方以外的所有使用者，仍按 MIT 风格授权使用、修改与再分发；Anthropic 及其关联方被明确排除在外。侧栏页脚的协议名同步更新。',
+            'sections' => [
+                [
+                    'title' => '协议变更',
+                    'items' => [
+                        '<code>LICENSE</code> 由 MIT 换为 <strong>MIT + NO CLAUDE License (MITNC-1.0)</strong>：保留 MIT 式的使用、修改、合并、发布、分发、再许可与销售授权；<strong>Anthropic, PBC 及其关联方</strong>不在授权范围内，所有权利予以保留（含文本与数据挖掘退出声明，协议第 2 条）。',
+                        '侧栏页脚的协议名改为 <code>MITNC-1.0</code>，仍链到根目录 <code>LICENSE</code> 全文。',
+                        '中英文 README、设计说明与预置数据注释里的协议表述同步更新。',
+                    ],
+                ],
+                [
+                    'title' => '怎么升级',
+                    'items' => [
+                        '下载本版，覆盖同名文件。不要覆盖 <code>inc/config.php</code> 与 <code>data/</code>。',
+                        '升级后按一次 <kbd>Ctrl</kbd> + <kbd>F5</kbd>，让浏览器丢掉旧的 JS/CSS 缓存。',
+                    ],
+                ],
+            ],
+        ],
+        [
             'ver'  => 'V1.2.11',
             'date' => '2026-12-21',
             'lead' => '这一版修掉了后台抓取 ICO 图标时两处解码缺陷 —— 多帧 ICO 会错选小帧、24bpp 帧解不出来 —— 让「一键补抓」重新覆盖贴吧、松松网这类站点；同时把首页最后 6 个指向第三方域名的 favicon 收进本地，页面打开时不再跨域请求它们。',
@@ -745,6 +767,28 @@ function hp_changelog(): array
 function hp_changelog_en(): array
 {
     return [
+        [
+            'ver'  => 'V1.2.12',
+            'date' => '2026-12-23',
+            'lead' => 'This release switches the project license from MIT to MITNC-1.0 (MIT + NO CLAUDE): MIT-style terms remain for everyone except Anthropic, PBC and its affiliates, who are explicitly excluded with all rights reserved. The sidebar license label is updated to match.',
+            'sections' => [
+                [
+                    'title' => 'License change',
+                    'items' => [
+                        '<code>LICENSE</code> changes from MIT to the <strong>MIT + NO CLAUDE License (MITNC-1.0)</strong>: MIT-style permissions to use, modify, merge, publish, distribute, sublicense and sell are kept; <strong>Anthropic, PBC and its affiliates</strong> are excluded from any grant and all rights are reserved against them (including a text-and-data-mining opt-out in Section 2).',
+                        'The sidebar license label now reads <code>MITNC-1.0</code> and still links to the full <code>LICENSE</code> in the project root.',
+                        'The Chinese/English READMEs, design notes and seed comments are updated to match.',
+                    ],
+                ],
+                [
+                    'title' => 'Upgrading',
+                    'items' => [
+                        'Download this release and overwrite the matching files. Do not overwrite <code>inc/config.php</code> or <code>data/</code>.',
+                        'After upgrading, press <kbd>Ctrl</kbd> + <kbd>F5</kbd> once so the browser drops its old JS/CSS cache.',
+                    ],
+                ],
+            ],
+        ],
         [
             'ver'  => 'V1.2.11',
             'date' => '2026-12-21',

@@ -8,7 +8,7 @@
     <img alt="PHP" src="https://img.shields.io/badge/PHP-8.1%2B-777bb4">
     <img alt="SQLite" src="https://img.shields.io/badge/SQLite-single%20file-003b57">
     <img alt="Build step" src="https://img.shields.io/badge/build%20step-none-brightgreen">
-    <img alt="License" src="https://img.shields.io/badge/License-MIT-blue">
+    <img alt="License" src="https://img.shields.io/badge/License-MITNC--1.0-red">
   </p>
   <p><a href="https://home.000018.xyz/"><strong>Live demo →</strong></a></p>
   <p><sub><a href="README.md">简体中文</a> · <strong>English</strong></sub></p>
@@ -143,7 +143,7 @@ Missing CA bundle — nothing to do with the install. Download <https://curl.se/
 
 ### Many cards show only a letter block after installing
 
-The preset data carries groups, titles, URLs and descriptions — not icons. Those are each site's favicon, trademarks belong to their owners, and they do not belong in an MIT-licensed archive. One click on “Refresh all” fetches them.
+The preset data carries groups, titles, URLs and descriptions — not icons. Those are each site's favicon, trademarks belong to their owners, and they are not part of the archive. One click on “Refresh all” fetches them.
 
 ## Backup and migration
 
@@ -171,4 +171,4 @@ VNav/
 
 ## License
 
-Code is under the [MIT license](LICENSE). Site names and icons shown in the documentation belong to their respective owners and are used as examples only.
+Code is under the [MITNC-1.0 license](LICENSE) (MIT + NO CLAUDE): MIT-style terms for everyone except Anthropic, PBC and its affiliates. Site names and icons shown in the documentation belong to their respective owners and are used as examples only.
