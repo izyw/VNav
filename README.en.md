@@ -8,7 +8,7 @@
     <img alt="PHP" src="https://img.shields.io/badge/PHP-8.1%2B-777bb4">
     <img alt="SQLite" src="https://img.shields.io/badge/SQLite-single%20file-003b57">
     <img alt="Build step" src="https://img.shields.io/badge/build%20step-none-brightgreen">
-    <img alt="License" src="https://img.shields.io/badge/License-MITNC--1.0-red">
+    <a href="https://github.com/the-shop/mitnc"><img alt="License" src="https://img.shields.io/badge/License-MITNC--1.0-red"></a>
   </p>
   <p><a href="https://home.000018.xyz/"><strong>Live demo →</strong></a></p>
   <p><sub><a href="README.md">简体中文</a> · <strong>English</strong></sub></p>
@@ -171,4 +171,4 @@ VNav/
 
 ## License
 
-Code is under the [MITNC-1.0 license](LICENSE) (MIT + NO CLAUDE): MIT-style terms for everyone except Anthropic, PBC and its affiliates. Site names and icons shown in the documentation belong to their respective owners and are used as examples only.
+Code is under the [MITNC-1.0 license](LICENSE) ([MIT + NO CLAUDE](https://github.com/the-shop/mitnc)): MIT-style terms for everyone except Anthropic, PBC and its affiliates, who are outside the grant. The license text is taken from [the-shop/mitnc](https://github.com/the-shop/mitnc) with only the copyright line changed to name this project's author. Site names and icons shown in the documentation belong to their respective owners and are used as examples only.
