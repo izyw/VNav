@@ -796,7 +796,10 @@
     }
 
     document.addEventListener('paste', e => {
-      if (!box.hidden) return;
+      /* 只接管「页面空白处」的粘贴：焦点在输入框（搜索框、编辑卡片里的
+         网址/名称/描述等）时走浏览器原生粘贴，绝不抢来弹新建链接浮层；
+         任何浮层（编辑卡片、快捷键、分组等）开着时也一律不接管。 */
+      if (!box.hidden || isTyping() || anyModalOpen()) return;
       const text = (e.clipboardData || window.clipboardData)?.getData('text') || '';
       const rows = parseMany(text);
       const valid = rows.filter(r => !r.invalid);
@@ -827,6 +830,9 @@
       }
       try {
         const t = await navigator.clipboard.readText();
+        /* 读剪贴板是异步的：等待期间用户可能已经点开编辑卡片等浮层，
+           此时不能再把新建链接浮层弹出来盖住它。 */
+        if (!box.hidden || anyModalOpen()) return;
         /* 这里只看「有没有网址」，不能复用 parseMany —— 后者会把库里
            已有的链接判成 invalid，用户重贴一条老网址时会误报「没找到网址」。 */
         const urls = String(t || '').split(/\r?\n/)
@@ -849,8 +855,7 @@
       // 单人模式只读：未登录访客不能用 Ctrl+V 打开粘贴浮层添链接（那是站长专属）
       const cfg = window.__VNAV || {};
       if (cfg.singleMode && cfg.guest) return;
-      if (!box.hidden) return;
-      if (isTyping()) return;
+      if (!box.hidden || isTyping() || anyModalOpen()) return;
       // 拦掉默认行为只在确认要处理时做（输入框里已由 isTyping 提前退出）
       grabClipboard();
     });
@@ -1461,6 +1466,13 @@
     const el = document.activeElement;
     if (!el) return false;
     return /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName || '') || el.isContentEditable === true;
+  }
+
+  /* 是否有模态浮层正开着。.paste-scrim 被新建链接、编辑卡片、快捷键、
+     登录、改密、分组等浮层共用；它没 hidden 就说明有浮层，全局 Ctrl+V
+     新建链接必须让路，避免在编辑别的卡片时被顶掉。 */
+  function anyModalOpen() {
+    return !!document.querySelector('.paste-scrim:not([hidden])');
   }
 
   let editing = false;

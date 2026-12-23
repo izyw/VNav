@@ -1425,7 +1425,7 @@ if ($__isAdmin) {
      分组高亮和点击滚动全部失灵（实测坑）。三个都 defer，按文档顺序执行。 -->
 <script src="<?= hp_js_src('guest', '60') ?>" defer></script>
 <script src="<?= hp_js_src('ui', '56') ?>" defer></script>
-<script src="<?= hp_js_src('app', '64') ?>" defer></script>
+<script src="<?= hp_js_src('app', '65') ?>" defer></script>
 
 </body>
 </html>

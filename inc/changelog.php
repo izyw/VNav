@@ -31,6 +31,29 @@ function hp_changelog(): array
        自己没参与过的修订历史。以后每发一版，在最前面加一条即可。 */
     return [
         [
+            'ver'  => 'V1.2.13',
+            'date' => '2026-12-23',
+            'lead' => '这一版修掉一个粘贴被抢的问题：在卡片编辑弹窗里粘贴网址或名称时，不会再误弹出「新建链接」浮层；新建链接浮层只在页面空白处按 Ctrl+V 时才出现。',
+            'sections' => [
+                [
+                    'title' => '修复',
+                    'items' => [
+                        '在卡片编辑弹窗的网址、名称、描述等输入框里按 <kbd>Ctrl</kbd> + <kbd>V</kbd>，只做正常粘贴，不再弹出新建链接浮层。',
+                        '任何浮层（编辑卡片、快捷键、登录、改密、分组等）打开时，<kbd>Ctrl</kbd> + <kbd>V</kbd> 都不再呼出新建链接。',
+                        '搜索框等输入框内粘贴同样不会被抢；页面空白处按 <kbd>Ctrl</kbd> + <kbd>V</kbd> 新建链接的行为保持不变。',
+                        '主页脚本版本号更新，浏览器会自动获取新脚本。',
+                    ],
+                ],
+                [
+                    'title' => '怎么升级',
+                    'items' => [
+                        '下载本版，覆盖同名文件。不要覆盖 <code>inc/config.php</code> 与 <code>data/</code>。',
+                        '升级后按一次 <kbd>Ctrl</kbd> + <kbd>F5</kbd>，让浏览器丢掉旧的 JS/CSS 缓存。',
+                    ],
+                ],
+            ],
+        ],
+        [
             'ver'  => 'V1.2.12',
             'date' => '2026-12-23',
             'lead' => '这一版把项目协议从 MIT 换成 MITNC-1.0（MIT + NO CLAUDE）：对 Anthropic, PBC 及其关联方以外的所有使用者，仍按 MIT 风格授权使用、修改与再分发；Anthropic 及其关联方被明确排除在外。侧栏页脚的协议名同步更新。',
@@ -767,6 +790,29 @@ function hp_changelog(): array
 function hp_changelog_en(): array
 {
     return [
+        [
+            'ver'  => 'V1.2.13',
+            'date' => '2026-12-23',
+            'lead' => 'This release fixes a paste hijack: pasting a URL or title inside the card edit dialog no longer pops up the "new link" overlay. That overlay now only appears when you press Ctrl+V on the empty page.',
+            'sections' => [
+                [
+                    'title' => 'Fixes',
+                    'items' => [
+                        'Pressing <kbd>Ctrl</kbd> + <kbd>V</kbd> in the URL, title or description fields of the card edit dialog now pastes normally and no longer opens the new-link overlay.',
+                        'While any overlay is open (edit card, shortcuts, login, password, groups, etc.), <kbd>Ctrl</kbd> + <kbd>V</kbd> no longer opens the new-link box.',
+                        'Pasting in the search box or other inputs is no longer hijacked either; pressing <kbd>Ctrl</kbd> + <kbd>V</kbd> on the empty page still opens the new-link box as before.',
+                        'The home page script version is bumped so browsers pick up the new script automatically.',
+                    ],
+                ],
+                [
+                    'title' => 'Upgrading',
+                    'items' => [
+                        'Download this release and overwrite the matching files. Do not overwrite <code>inc/config.php</code> or <code>data/</code>.',
+                        'After upgrading, press <kbd>Ctrl</kbd> + <kbd>F5</kbd> once so the browser drops its old JS/CSS cache.',
+                    ],
+                ],
+            ],
+        ],
         [
             'ver'  => 'V1.2.12',
             'date' => '2026-12-23',
